@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Build the static pages of wilfredor.github.io in Spanish, English and French.
+"""Build the static pages of wilfredor.github.io in Spanish, English, French and Portuguese.
 
 Each language has two pages: the main page, about my work as a developer, and the
 photography page.
 
 Data:
-  data/fp_votes.tsv   every featured photo, ranked by index (support votes divided
-                      by the median support votes of the featured pictures of its year)
-  data/photos.json    yearly medians, Picture of the Year finalists, and the size,
-                      license and captions of the photos shown on the photography page
+  data/photos.json    the Picture of the Year finalists, the series of the photography
+                      page, and the size, license, year and captions of each photo shown
   The development part lives in this file: JOB_TECH, SCRIPTS, PROJECTS and OLD hold
   what is the same in every language, T holds the texts.
 
@@ -17,7 +15,6 @@ Writes index.html, fotografia/index.html, en/index.html, en/photography/index.ht
 fr/index.html, fr/photographie/index.html, pt/index.html, pt/fotografia/index.html
 and sitemap.xml.
 """
-import csv
 import hashlib
 import html
 import json
@@ -102,24 +99,18 @@ def size_text(b, lang):
 
 # ---------------------------------------------------------------- data
 DATA = json.loads((ROOT / "data/photos.json").read_text(encoding="utf-8"))
-MED = {int(y): v[0] for y, v in DATA["medians"].items()}
-SAMPLE = {int(y): v[1] for y, v in DATA["medians"].items()}
 POTY = DATA["poty"]
 CAP = DATA["captions"]
-
-with open(ROOT / "data/fp_votes.tsv", encoding="utf-8", newline="") as fh:
-    ROWS = []
-    for r in csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE):
-        s, o, y = int(r["supports"]), int(r["opposes"]), int(r["year"])
-        ROWS.append({
-            "file": r["file"], "s": s, "o": o, "y": y, "idx": s / MED[y],
-            "nom": "Commons:Featured picture candidates/" + (r["nomination"] or "File:" + r["file"]),
-        })
-
-TOP = ROWS[:DATA["top"]]
-missing = [f for f in [r["file"] for r in TOP] + list(POTY) if f not in CAP]
+# The photography page shows the finalists first and then one series per subject.
+# Each photo appears once, and each one needs its captions and the year it was taken
+# (null when a year would be misread, as for the detail of a painting).
+SERIES = DATA["series"]
+SHOWN = list(POTY) + [f for x in SERIES for f in x["files"]]
+missing = [f for f in SHOWN if f not in CAP or "year" not in CAP[f]]
 if missing:
-    raise SystemExit("missing captions: " + "; ".join(missing))
+    raise SystemExit("missing captions or year: " + "; ".join(missing))
+if len(SHOWN) != len(set(SHOWN)) or set(SHOWN) != set(CAP):
+    raise SystemExit("each photo with captions must appear exactly once on the photography page")
 
 N_FP, N_QI, N_VI = 246, 1823, 102
 # QICvote on Special:GadgetUsage (cache of 1 December 2026): 2,178 accounts have it on, 438 of them active.
@@ -134,7 +125,6 @@ L = {
     "vi": wiki("Category:Valued images by Wilfredor"),
     "poty": wiki("Category:Pictures of the Year (finalist) by Wilfredor"),
     "creator": wiki("Creator:Wilfredo Rafael Rodriguez Hernandez"),
-    "fpc": wiki("Commons:Featured picture candidates"),
     "mop": wiki("Commons:Meet our photographers"),
     "wcf": wiki("Category:Photos par Wilfredor - WikiConvention francophone 2024"),
     "wikidata": "https://www.wikidata.org/wiki/Q115464159",
@@ -310,7 +300,7 @@ T = {
         },
         "photo": {
             "title": "Fotografía de Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) en Wikimedia Commons, con sus imágenes destacadas más votadas y sus cinco finalistas de la Imagen del Año.",
+            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) en Wikimedia Commons, con sus cinco finalistas de la Imagen del Año y series de ciudades, interiores, naturaleza y personas.",
             "h1": "Fotografía",
             "intro": [
                 "Tomo fotos para Wikimedia Commons desde 2006 con el usuario Wilfredor. Entre 2015 y 2019 la cuenta se llamó The Photographer. La mayoría de mis fotos están en dominio público, así que cualquiera puede usarlas sin pedirme permiso.",
@@ -318,21 +308,17 @@ T = {
             ],
             "fin_h": "Finalistas de la Imagen del Año",
             "fin_p": a("poty", "Cinco de mis imágenes") + " llegaron a la final del concurso Imagen del Año de Wikimedia Commons.",
-            "top_h": "Mis fotos destacadas más votadas",
-            "top_lead": [
-                "Estas son las {n} fotos destacadas que más apoyo recibieron en su votación. Como en los primeros años votaba menos gente, comparo cada foto con las demás imágenes destacadas de su año. El índice es el número de votos a favor dividido entre la mediana de ese año.",
-                "Al hacer clic en una foto se ve en grande, con enlaces para descargarla en varios tamaños o en su resolución original.",
-            ],
-            "meta": "{y}, {votes}, {o} en contra, índice {i}",
-            "votes": "{s} a favor",
-            "votes_title": "Ver la votación",
+            "view": "Al hacer clic en una foto se ve en grande, con enlaces para descargarla en varios tamaños o en su resolución original.",
+            "series_label": "Series",
+            "poty_short": "Imagen del Año",
+            "about_h": "Sobre mí",
+            "series": {
+                "cities": ("Ciudades y paisajes", "Quebec, São Paulo, Río de Janeiro, Maricá y Maracaibo."),
+                "interiors": ("Interiores", "Iglesias, museos, una posada y una casa antigua en Quebec, São Paulo, Recife, el Vaticano y la isla de Margarita."),
+                "nature": ("Naturaleza", "Animales y plantas de Venezuela, Brasil y Quebec."),
+                "people": ("Personas", "Bailarines del Ballet Teresa Carreño en Caracas y gente de Maracaibo y la isla de Margarita."),
+            },
             "poty": "Finalista de la Imagen del Año {y}",
-            "method_sum": "Cómo calculé el índice",
-            "method": "Tomé el resultado de cada votación en " + a("fpc", "las candidaturas a imagen destacada de Commons") + ", con los votos a favor y en contra al cierre. Para cada año calculé la mediana de votos a favor de las imágenes destacadas, con una muestra de unas 300 candidaturas aprobadas. Para 2008 y de 2012 a 2014 usé todas las candidaturas aprobadas de febrero, junio y octubre. El índice es el número de votos a favor dividido entre la mediana del año. Si dos fotos tienen el mismo índice, va primero la que quedó más arriba dentro de su año. Un conjunto de fotos cuenta como una sola votación. Los datos son del 2 de diciembre de 2026.",
-            "med_cols": ("Año", "Mediana de votos a favor", "Candidaturas en la muestra"),
-            "full_sum": "Lista completa de las {n} fotos destacadas, ordenadas por índice",
-            "full_note": "No incluye las 5 ilustraciones en SVG.",
-            "cols": ["#", "Foto", "A favor", "En contra", "Año", "Índice"],
             "all_fp": "Todas mis imágenes destacadas en Wikimedia Commons",
             "press_h": "Exposiciones y prensa",
             "exhibits": "Mis fotos se han expuesto en el Muséum national d'Histoire naturelle de París y en Maracaibo, en el Museo Lía Bermúdez y en la Velada de Santa Lucía. También las han usado la Encyclopaedia Britannica, libros y museos.",
@@ -354,7 +340,6 @@ T = {
                 ("2021", "La Fundación Wikimedia me incluyó entre los voluntarios que presentó por " + a("wp20", "los 20 años de Wikipedia") + "."),
                 ("2024", "Participé en la WikiConvention francophone en Quebec y " + a("wcf", "tomé fotos del encuentro") + "."),
             ],
-            "links_h": "Enlaces",
             "links_p": "Si quieres hablar de fotos, déjame un mensaje en " + a("talk", "mi página de discusión de Commons") + ".",
             "links": [("user", "Wikimedia Commons"), ("creator", "Página de autor en Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
@@ -456,7 +441,7 @@ T = {
         },
         "photo": {
             "title": "Photography by Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Photos by Wilfredo Rodríguez (Wilfredor) on Wikimedia Commons, including the most voted featured pictures and five Picture of the Year finalists.",
+            "desc": "Photos by Wilfredo Rodríguez (Wilfredor) on Wikimedia Commons, with five Picture of the Year finalists and series of cities, interiors, nature and people.",
             "h1": "Photography",
             "intro": [
                 "I have taken photos for Wikimedia Commons since 2006 as Wilfredor. From 2015 to 2019 the account was called The Photographer. Most of my photos are in the public domain, so anyone can use them without asking me.",
@@ -464,21 +449,17 @@ T = {
             ],
             "fin_h": "Picture of the Year finalists",
             "fin_p": a("poty", "Five of my images") + " reached the final of the Wikimedia Commons Picture of the Year contest.",
-            "top_h": "My most voted featured pictures",
-            "top_lead": [
-                "These are the {n} featured pictures that got the most support in their vote. Fewer people voted in the early years, so I compare each photo with the other featured pictures of its year. The index is the number of support votes divided by that year's median.",
-                "Click a photo to see it larger, with links to download it in several sizes or at full resolution.",
-            ],
-            "meta": "{y}, {votes}, {o} against, index {i}",
-            "votes": "{s} for",
-            "votes_title": "See the vote",
+            "view": "Click a photo to see it larger, with links to download it in several sizes or at full resolution.",
+            "series_label": "Series",
+            "poty_short": "Picture of the Year",
+            "about_h": "About me",
+            "series": {
+                "cities": ("Cities and landscapes", "Quebec City, São Paulo, Rio de Janeiro, Maricá and Maracaibo."),
+                "interiors": ("Interiors", "Churches, museums, an inn and an old house in Quebec, São Paulo, Recife, the Vatican and Margarita Island."),
+                "nature": ("Nature", "Animals and plants in Venezuela, Brazil and Quebec."),
+                "people": ("People", "Dancers of the Ballet Teresa Carreño in Caracas, and people in Maracaibo and on Margarita Island."),
+            },
             "poty": "Picture of the Year finalist {y}",
-            "method_sum": "How I calculated the index",
-            "method": "I took the result of each vote on " + a("fpc", "Commons featured picture candidates") + ", with the support and oppose votes at closing. For each year I calculated the median number of support votes of that year's featured pictures, from a sample of about 300 successful nominations. For 2008 and for 2012 to 2014 I used all the successful nominations from February, June and October. The index is the number of support votes divided by the median of the year. When two photos have the same index, the one that ranked higher within its year comes first. A set of photos counts as one vote. The data is from 2 December 2026.",
-            "med_cols": ("Year", "Median support votes", "Nominations in the sample"),
-            "full_sum": "Full list of the {n} featured photos, ranked by index",
-            "full_note": "The 5 SVG illustrations are not included.",
-            "cols": ["#", "Photo", "For", "Against", "Year", "Index"],
             "all_fp": "All my featured pictures on Wikimedia Commons",
             "press_h": "Exhibitions and press",
             "exhibits": "My photos have been exhibited at the Muséum national d'Histoire naturelle in Paris and in Maracaibo, at the Museo Lía Bermúdez and the Velada de Santa Lucía. They have also been used by the Encyclopaedia Britannica, in books and by museums.",
@@ -500,7 +481,6 @@ T = {
                 ("2021", "The Wikimedia Foundation featured me among the volunteers it presented for " + a("wp20", "Wikipedia's 20th birthday") + "."),
                 ("2024", "Took part in the WikiConvention francophone in Quebec City and " + a("wcf", "photographed the event") + "."),
             ],
-            "links_h": "Links",
             "links_p": "To talk about photos, leave me a message on " + a("talk", "my Commons talk page") + ".",
             "links": [("user", "Wikimedia Commons"), ("creator", "Creator page on Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
@@ -602,7 +582,7 @@ T = {
         },
         "photo": {
             "title": "Photographie de Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Photos de Wilfredo Rodríguez (Wilfredor) sur Wikimedia Commons, avec ses images remarquables les plus votées et ses cinq finalistes de l'Image de l'année.",
+            "desc": "Photos de Wilfredo Rodríguez (Wilfredor) sur Wikimedia Commons, avec ses cinq finalistes de l'Image de l'année et des séries sur les villes, les intérieurs, la nature et les personnes.",
             "h1": "Photographie",
             "intro": [
                 "Je prends des photos pour Wikimedia Commons depuis 2006 sous le nom Wilfredor. De 2015 à 2019, le compte s'appelait The Photographer. La plupart de mes photos sont dans le domaine public, donc tout le monde peut les utiliser sans me demander la permission.",
@@ -610,21 +590,17 @@ T = {
             ],
             "fin_h": "Finalistes de l'Image de l'année",
             "fin_p": a("poty", "Cinq de mes images") + " ont été finalistes du concours Image de l'année de Wikimedia Commons.",
-            "top_h": "Mes images remarquables les plus votées",
-            "top_lead": [
-                "Voici les {n} images remarquables qui ont reçu le plus d'appuis lors de leur vote. Comme il y avait moins de votants dans les premières années, je compare chaque photo aux autres images remarquables de la même année. L'indice est le nombre de votes pour divisé par la médiane de cette année.",
-                "Cliquez sur une photo pour l'agrandir. Des liens permettent de la télécharger en plusieurs tailles ou en pleine résolution.",
-            ],
-            "meta": "{y}, {votes}, {o} contre, indice {i}",
-            "votes": "{s} pour",
-            "votes_title": "Voir le vote",
+            "view": "Cliquez sur une photo pour l'agrandir. Des liens permettent de la télécharger en plusieurs tailles ou en pleine résolution.",
+            "series_label": "Séries",
+            "poty_short": "Image de l'année",
+            "about_h": "À propos",
+            "series": {
+                "cities": ("Villes et paysages", "Québec, São Paulo, Rio de Janeiro, Maricá et Maracaibo."),
+                "interiors": ("Intérieurs", "Églises, musées, une auberge et une vieille maison au Québec, à São Paulo, à Recife, au Vatican et sur l'île de Margarita."),
+                "nature": ("Nature", "Animaux et plantes du Venezuela, du Brésil et du Québec."),
+                "people": ("Personnes", "Danseurs du Ballet Teresa Carreño à Caracas, et gens de Maracaibo et de l'île de Margarita."),
+            },
             "poty": "Finaliste de l'Image de l'année {y}",
-            "method_sum": "Comment j'ai calculé l'indice",
-            "method": "J'ai pris le résultat de chaque vote des " + a("fpc", "candidatures aux images remarquables de Commons") + ", avec les votes pour et contre à la clôture. Pour chaque année, j'ai calculé la médiane des votes pour des images remarquables, à partir d'un échantillon d'environ 300 candidatures retenues. Pour 2008 et de 2012 à 2014, j'ai utilisé toutes les candidatures retenues de février, juin et octobre. L'indice est le nombre de votes pour divisé par la médiane de l'année. À indice égal, la photo la mieux placée dans son année passe devant. Un ensemble de photos compte comme un seul vote. Données du 2 décembre 2026.",
-            "med_cols": ("Année", "Médiane des votes pour", "Candidatures dans l'échantillon"),
-            "full_sum": "Liste complète des {n} photos remarquables, classées par indice",
-            "full_note": "Les 5 illustrations SVG ne sont pas incluses.",
-            "cols": ["#", "Photo", "Pour", "Contre", "Année", "Indice"],
             "all_fp": "Toutes mes images remarquables sur Wikimedia Commons",
             "press_h": "Expositions et presse",
             "exhibits": "Mes photos ont été exposées au Muséum national d'Histoire naturelle à Paris et à Maracaibo, au Museo Lía Bermúdez et à la Velada de Santa Lucía. L'Encyclopaedia Britannica, des livres et des musées les ont aussi utilisées.",
@@ -646,7 +622,6 @@ T = {
                 ("2021", "La Fondation Wikimedia me présente parmi les bénévoles mis en avant pour " + a("wp20", "les 20 ans de Wikipédia") + "."),
                 ("2024", "Participation à la WikiConvention francophone à Québec, dont j'ai " + a("wcf", "pris des photos") + "."),
             ],
-            "links_h": "Liens",
             "links_p": "Pour parler de photos, laissez-moi un message sur " + a("talk", "ma page de discussion sur Commons") + ".",
             "links": [("user", "Wikimedia Commons"), ("creator", "Page Creator sur Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
@@ -748,7 +723,7 @@ T = {
         },
         "photo": {
             "title": "Fotografia de Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) no Wikimedia Commons, com as imagens destacadas mais votadas e as cinco finalistas da Imagem do Ano.",
+            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) no Wikimedia Commons, com as cinco finalistas da Imagem do Ano e séries de cidades, interiores, natureza e pessoas.",
             "h1": "Fotografia",
             "intro": [
                 "Tiro fotos para o Wikimedia Commons desde 2006 com o usuário Wilfredor. Entre 2015 e 2019 a conta se chamou The Photographer. A maioria das minhas fotos está em domínio público, então qualquer pessoa pode usá-las sem me pedir permissão.",
@@ -756,21 +731,17 @@ T = {
             ],
             "fin_h": "Finalistas da Imagem do Ano",
             "fin_p": a("poty", "Cinco das minhas imagens") + " chegaram à final do concurso Imagem do Ano do Wikimedia Commons.",
-            "top_h": "Minhas fotos destacadas mais votadas",
-            "top_lead": [
-                "Estas são as {n} fotos destacadas que receberam mais apoio na votação. Como nos primeiros anos menos gente votava, comparo cada foto com as outras imagens destacadas do mesmo ano. O índice é o número de votos a favor dividido pela mediana daquele ano.",
-                "Ao clicar em uma foto, ela abre em tamanho grande, com links para baixá-la em vários tamanhos ou na resolução original.",
-            ],
-            "meta": "{y}, {votes}, {o} contra, índice {i}",
-            "votes": "{s} a favor",
-            "votes_title": "Ver a votação",
+            "view": "Ao clicar em uma foto, ela abre em tamanho grande, com links para baixá-la em vários tamanhos ou na resolução original.",
+            "series_label": "Séries",
+            "poty_short": "Imagem do Ano",
+            "about_h": "Sobre mim",
+            "series": {
+                "cities": ("Cidades e paisagens", "Quebec, São Paulo, Rio de Janeiro, Maricá e Maracaibo."),
+                "interiors": ("Interiores", "Igrejas, museus, uma pousada e uma casa antiga no Quebec, em São Paulo, em Recife, no Vaticano e na ilha de Margarita."),
+                "nature": ("Natureza", "Animais e plantas da Venezuela, do Brasil e do Quebec."),
+                "people": ("Pessoas", "Bailarinos do Ballet Teresa Carreño em Caracas e pessoas de Maracaibo e da ilha de Margarita."),
+            },
             "poty": "Finalista da Imagem do Ano {y}",
-            "method_sum": "Como calculei o índice",
-            "method": "Peguei o resultado de cada votação nas " + a("fpc", "candidaturas a imagem destacada do Commons") + ", com os votos a favor e contra no encerramento. Para cada ano calculei a mediana de votos a favor das imagens destacadas, com uma amostra de cerca de 300 candidaturas aprovadas. Para 2008 e de 2012 a 2014 usei todas as candidaturas aprovadas de fevereiro, junho e outubro. O índice é o número de votos a favor dividido pela mediana do ano. Se duas fotos têm o mesmo índice, vem primeiro a que ficou mais bem colocada no seu ano. Um conjunto de fotos conta como uma única votação. Os dados são de 2 de dezembro de 2026.",
-            "med_cols": ("Ano", "Mediana de votos a favor", "Candidaturas na amostra"),
-            "full_sum": "Lista completa das {n} fotos destacadas, ordenadas por índice",
-            "full_note": "Não inclui as 5 ilustrações em SVG.",
-            "cols": ["#", "Foto", "A favor", "Contra", "Ano", "Índice"],
             "all_fp": "Todas as minhas imagens destacadas no Wikimedia Commons",
             "press_h": "Exposições e imprensa",
             "exhibits": "Minhas fotos foram expostas no Muséum national d'Histoire naturelle de Paris e em Maracaibo, no Museo Lía Bermúdez e na Velada de Santa Lucía. Também foram usadas pela Encyclopaedia Britannica, em livros e por museus.",
@@ -792,7 +763,6 @@ T = {
                 ("2021", "A Fundação Wikimedia me incluiu entre os voluntários que apresentou pelos " + a("wp20", "20 anos da Wikipédia") + "."),
                 ("2024", "Participei da WikiConvention francophone em Quebec e " + a("wcf", "fotografei o encontro") + "."),
             ],
-            "links_h": "Links",
             "links_p": "Para falar de fotos, deixe uma mensagem na " + a("talk", "minha página de discussão do Commons") + ".",
             "links": [("user", "Wikimedia Commons"), ("creator", "Página de autor no Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
@@ -1039,7 +1009,10 @@ def home_page(lang):
 # The photography page takes its look from the Selected Works pages of Steve McCurry's
 # website (stevemccurry.com): the name on the left and a small upper-case menu on the right,
 # a large light title beside its text, and the photos large in two columns with a short
-# caption under each. A click on a photo opens it larger, with the download links.
+# caption under each. As on the sites of other photographers (Edward Burtynsky, Nadav
+# Kander, Michael Kenna), the photos come in series, each caption gives the subject, the
+# place and the year, and the biography, exhibitions and press come at the end.
+# A click on a photo opens it larger, with the download links.
 COL_W = 545   # width of one of the two photo columns on a wide screen, px
 
 
@@ -1067,8 +1040,9 @@ def photo_header(lang):
             f'<nav class="menu" aria-label="{esc(t["lang_label"])}">{langs}</nav></header>')
 
 
-def lede(title, body, tag="h2"):
-    return f'<section class="lede"><{tag}>{esc(title)}</{tag}><div class="txt">\n{body}\n</div></section>'
+def lede(title, body, tag="h2", anchor=None):
+    ident = f' id="{anchor}"' if anchor else ""
+    return f'<section class="lede"{ident}><{tag}>{esc(title)}</{tag}><div class="txt">\n{body}\n</div></section>'
 
 
 def fig(name, lang, metas, i):
@@ -1109,60 +1083,26 @@ def grid(items, lang):
     return '<div class="mason jg">' + "".join(f'<div class="col">\n' + "\n".join(c) + "\n</div>" for c in cols) + "</div>"
 
 
-def ranked_meta(r, lang):
+def series_nav(lang):
     p = T[lang]["photo"]
-    keep = lambda x: x.replace(" ", NB)   # a line may break after a comma, never inside a clause
-    votes = (f'<a href="{esc(wiki(r["nom"]))}" title="{esc(p["votes_title"])}">'
-             f'{esc(keep(p["votes"].format(s=r["s"])))}</a>')
-    line = ", ".join(keep(x) for x in p["meta"].split(", "))
-    out = [line.format(y=r["y"], votes=votes, o=r["o"], i=dec(r["idx"], lang))]
-    if r["file"] in POTY:
-        out.append(esc(p["poty"].format(y=POTY[r["file"]])))
-    return out
-
-
-def full_table(lang):
-    p = T[lang]["photo"]
-    head_row = "".join(
-        ('<th class="n" scope="col">' if i != 1 else '<th scope="col">') + esc(h) + "</th>"
-        for i, h in enumerate(p["cols"]))
-    out = []
-    for i, r in enumerate(ROWS, 1):
-        name = r["file"]
-        note = ""
-        if name in POTY:
-            note = f' <span class="note">{esc(p["poty"].format(y=POTY[name]))}</span>'
-        out.append(
-            f'<tr><td class="n">{i}</td>'
-            f'<td><a href="{esc(wiki("File:" + name))}">{esc(re.sub(r"[.](jpe?g|png|tiff?)$", "", name, flags=re.I))}</a>{note}</td>'
-            f'<td class="n"><a href="{esc(wiki(r["nom"]))}" title="{esc(p["votes_title"])}">{r["s"]}</a></td>'
-            f'<td class="n">{r["o"]}</td><td class="n">{r["y"]}</td><td class="n">{dec(r["idx"], lang)}</td></tr>')
-    return f'<table><thead><tr>{head_row}</tr></thead><tbody>{"".join(out)}</tbody></table>'
-
-
-def med_table(lang):
-    cols = T[lang]["photo"]["med_cols"]
-    body = "".join(f'<tr><td>{y}</td><td class="n">{MED[y]}</td><td class="n">{SAMPLE[y]}</td></tr>' for y in sorted(MED))
-    return (f'<table class="med"><thead><tr><th scope="col">{esc(cols[0])}</th><th class="n" scope="col">{esc(cols[1])}</th>'
-            f'<th class="n" scope="col">{esc(cols[2])}</th></tr></thead><tbody>{body}</tbody></table>')
+    items = ([("poty", p["poty_short"])] + [(x["key"], p["series"][x["key"]][0]) for x in SERIES]
+             + [("about", p["about_h"])])
+    return (f'<nav class="series" aria-label="{esc(p["series_label"])}">'
+            + "".join(f'<a href="#{k}">{esc(n)}</a>' for k, n in items) + "</nav>")
 
 
 def photo_page(lang):
     p = T[lang]["photo"]
     lb = p["lb"]
-    intro = "\n".join(f"<p>{x}</p>" for x in p["intro"] + [p["links_p"]])
+    intro = f'<p>{p["intro"][0]}</p>\n<p>{esc(p["view"])}</p>\n{series_nav(lang)}'
     finalists = grid([(f, [esc(p["poty"].format(y=POTY[f]))]) for f in sorted(POTY, key=POTY.get)], lang)
-    ranked = grid([(r["file"], ranked_meta(r, lang)) for r in TOP], lang)
-    lead = "\n".join(f"<p>{esc(x.format(n=len(TOP)))}</p>" for x in p["top_lead"])
-    notes = f"""<details><summary>{esc(p["method_sum"])}</summary>
-<p>{p["method"]}</p>
-{med_table(lang)}
-</details>
-<details><summary>{esc(p["full_sum"].format(n=len(ROWS)))}</summary>
-<p class="note">{esc(p["full_note"])}</p>
-<div class="tbl">{full_table(lang)}</div>
-</details>
-<p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>"""
+    year = lambda f: [str(CAP[f]["year"])] if CAP[f]["year"] else []
+    series = "\n\n".join(
+        lede(p["series"][x["key"]][0], f'<p>{esc(p["series"][x["key"]][1])}</p>', anchor=x["key"])
+        + "\n" + grid([(f, year(f)) for f in x["files"]], lang)
+        for x in SERIES)
+    about = ("\n".join(f"<p>{x}</p>" for x in p["intro"][1:] + [p["links_p"]])
+             + f'\n<p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>')
     press = f'<p>{esc(p["exhibits"])}</p>\n<ul class="press">' + "".join(f"<li>{x}</li>" for x in p["press"]) + "</ul>"
     timeline = '<ol class="tl">' + "".join(f'<li><span class="y">{esc(y)}</span><span>{x}</span></li>'
                                            for y, x in p["timeline"]) + "</ol>"
@@ -1172,11 +1112,12 @@ def photo_page(lang):
 <main class="pp" id="main">
 {lede(p["h1"], intro, "h1")}
 
-{lede(p["fin_h"], f"<p>{p['fin_p']}</p>")}
+{lede(p["fin_h"], f"<p>{p['fin_p']}</p>", anchor="poty")}
 {finalists}
 
-{lede(p["top_h"], lead + "\n" + notes)}
-{ranked}
+{series}
+
+{lede(p["about_h"], about, anchor="about")}
 
 {lede(p["press_h"], press)}
 
@@ -1238,7 +1179,7 @@ def main():
             out.write_text(text, encoding="utf-8")
             print(f"wrote {rel} ({len(text.encode()):,} bytes)")
     (ROOT / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
-    print(f"{len(POTY)} finalists, {len(TOP)} photos in the gallery, {len(ROWS)} in the full list")
+    print(f"{len(POTY)} finalists and {len(SHOWN) - len(POTY)} photos in {len(SERIES)} series")
 
 
 if __name__ == "__main__":

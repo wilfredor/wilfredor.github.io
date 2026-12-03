@@ -13,9 +13,10 @@ en español, inglés, francés y portugués.
 La página principal es la profesional: experiencia, tecnologías, formación, proyectos y
 contacto. Al imprimirla, o guardarla en PDF, sale como un currículum sin el menú.
 
-La página de fotografía tiene las cinco finalistas de la Imagen del Año, las fotos destacadas
-más votadas según su época, la lista completa, exposiciones, prensa y trayectoria. Cada foto
-se abre en grande al hacer clic, con enlaces para descargarla en 1280, 1920 y 3840 px (solo
+La página de fotografía empieza con las cinco finalistas de la Imagen del Año y sigue con
+cuatro series: ciudades y paisajes, interiores, naturaleza y personas. Cada pie de foto dice
+qué es, dónde y en qué año se tomó. Al final están la presentación, las exposiciones, la prensa
+y la trayectoria. Cada foto se abre en grande al hacer clic, con enlaces para descargarla en 1280, 1920 y 3840 px (solo
 los anchos menores que el original, porque Commons no hace miniaturas más grandes) y el
 archivo original con su tamaño y su peso.
 
@@ -32,7 +33,9 @@ archivo original con su tamaño y su peso.
   título grande y fino junto a su texto, y las fotos grandes en dos columnas con un pie corto debajo.
   Cada foto va a la columna más corta, así las dos terminan casi a la misma altura; en el móvil se ve
   una sola columna en el orden original. Al hacer clic en una foto se abre en grande con los enlaces
-  de descarga. Estilo en `assets/photo.css`.
+  de descarga. Como en los sitios de Edward Burtynsky, Nadav Kander o Michael Kenna, las fotos van
+  en series, cada pie dice el lugar y el año, y la biografía, las exposiciones y la prensa van al
+  final. Estilo en `assets/photo.css`.
 
 ## Cómo se genera
 
@@ -45,12 +48,10 @@ parezca una dirección de correo o un enlace interno sin destino.
 - `build.py`, diccionarios `T` y `EXTRA`: todos los textos en los cuatro idiomas, separados en `home` y `photo`.
 - `build.py`, `JOB_TECH`, `SCRIPTS`, `PROJECTS` y `OLD`: lo que no cambia entre idiomas en la
   parte de desarrollo.
-- `data/fp_votes.tsv`: todas las fotos destacadas (sin las 5 ilustraciones SVG), en orden de índice,
-  con votos a favor, votos en contra, año de la votación y la página de la candidatura cuando el
-  archivo cambió de nombre o fue parte de un conjunto.
-- `data/photos.json`: mediana de votos a favor por año (con el tamaño de la muestra), las cinco
-  finalistas de la Imagen del Año y, para cada foto que se muestra, su ancho, alto y peso en bytes,
-  su licencia y los pies de foto en los cuatro idiomas.
+- `data/photos.json`: las cinco finalistas de la Imagen del Año, las series de la página de
+  fotografía con sus fotos en orden y, para cada foto, su ancho, alto y peso en bytes, su licencia,
+  el año en que se tomó (según la página del archivo en Commons) y los pies de foto en los cuatro
+  idiomas.
 - `assets/site.css`, `assets/photo.css` y `assets/site.js`: estilos de las dos páginas y visor de
   fotos con los enlaces de descarga.
 
@@ -66,14 +67,3 @@ público (CC0) y algunas tienen licencia CC BY-SA 4.0.
   cuentas lo tienen activado y 438 de ellas estuvieron activas en los últimos 30 días. La página
   dice "más de 2000". El gadget lo creó Wilfredor el 21 de abril de 2018.
 - Imágenes destacadas (246), de calidad (1823) y valiosas (102): conteo del 2 de diciembre de 2026.
-
-## Índice de votos
-
-Para cada foto destacada se toma el resultado de su votación en
-Commons:Featured picture candidates (votos a favor y en contra al cierre). El índice es
-votos a favor ÷ mediana de votos a favor de las imágenes destacadas del mismo año.
-La mediana sale de unas 300 candidaturas aprobadas por año (categoría
-"<año> successful candidates for featured picture status"); para 2008 y de 2012 a 2014,
-de todas las candidaturas aprobadas de febrero, junio y octubre en los registros mensuales.
-A igual índice va primero la foto con mejor percentil dentro de su año.
-Datos del 2 de diciembre de 2026.

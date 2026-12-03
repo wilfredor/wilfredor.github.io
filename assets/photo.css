@@ -1,7 +1,8 @@
 /* Photography page. Its look follows the Selected Works pages of Steve McCurry's website
    (stevemccurry.com): the name on the left and a small upper-case menu on the right, a large
    light title beside its text, and the photos large in two columns with a short caption
-   under each. The main page has its own stylesheet, site.css. */
+   under each. The photos come in series, as on the sites of other photographers.
+   The main page has its own stylesheet, site.css. */
 :root {
   --bg: #ffffff;
   --text: #111111;
@@ -57,18 +58,12 @@ p { margin: 0 0 12px; }
 .ph .meta { display: block; color: var(--muted); }
 .ph .meta a { color: inherit; }
 
-/* notes, press and dates */
-details { margin: 0 0 12px; }
-summary { cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-details > p { margin-top: 12px; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-th { font-weight: 600; position: sticky; top: 0; background: var(--bg); }
-td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-td.n { white-space: nowrap; overflow-wrap: normal; }
-table.med { width: auto; max-width: 100%; margin: 10px 0 14px; }
-.tbl { overflow: auto; max-height: 80vh; margin-top: 8px; }
-.note { color: var(--muted); }
+/* the series listed under the introduction */
+.series { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.series a { text-decoration: none; }
+.series a:hover, .series a:focus { color: inherit; text-decoration: underline; text-underline-offset: 6px; }
+
+/* press and dates */
 .press { list-style: none; padding: 0; margin: 16px 0 0; }
 .press li { margin: 0 0 12px; }
 .tl { list-style: none; padding: 0; margin: 0; }
@@ -122,11 +117,10 @@ table.med { width: auto; max-width: 100%; margin: 10px 0 14px; }
   .mason .col { display: contents; }
   .ph { order: var(--i); margin-bottom: 34px; }
   .tl li { grid-template-columns: 6rem minmax(0, 1fr); gap: 10px; }
-  th, td { padding: 4px 5px; }
   .pfoot { padding: 20px 16px 36px; }
 }
 
 @media print {
-  .masthead, .skip, #lb, details, .pfoot ul { display: none !important; }
+  .masthead, .skip, #lb, .series, .pfoot ul { display: none !important; }
   .ph { break-inside: avoid; }
 }
