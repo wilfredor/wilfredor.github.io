@@ -808,22 +808,17 @@ T = {
 # Texts added with the layout based on Jon Barron's website.
 EXTRA = {
     "es": {"credit": "Diseño basado en el " + a("barron", "sitio de Jon Barron") + ".",
-           "home": {"scripts_t": "Scripts de usuario para Commons"},
-           "photo": {"hl": "Las que también fueron finalistas de la Imagen del Año están resaltadas."}},
+           "home": {"scripts_t": "Scripts de usuario para Commons"}},
     "en": {"credit": "Layout based on " + a("barron", "Jon Barron's website") + ".",
-           "home": {"scripts_t": "User scripts for Commons"},
-           "photo": {"hl": "Those that were also Picture of the Year finalists are highlighted."}},
+           "home": {"scripts_t": "User scripts for Commons"}},
     "fr": {"credit": "Mise en page inspirée du " + a("barron", "site de Jon Barron") + ".",
-           "home": {"scripts_t": "Scripts utilisateur pour Commons"},
-           "photo": {"hl": "Celles qui ont aussi été finalistes de l'Image de l'année sont surlignées."}},
+           "home": {"scripts_t": "Scripts utilisateur pour Commons"}},
     "pt": {"credit": "Layout baseado no " + a("barron", "site de Jon Barron") + ".",
-           "home": {"scripts_t": "Scripts de usuário para o Commons"},
-           "photo": {"hl": "As que também foram finalistas da Imagem do Ano estão realçadas."}},
+           "home": {"scripts_t": "Scripts de usuário para o Commons"}},
 }
 for _lang, _x in EXTRA.items():
     T[_lang]["credit"] = _x["credit"]
     T[_lang]["home"].update(_x["home"])
-    T[_lang]["photo"].update(_x["photo"])
 
 FAVICON = ("data:image/svg+xml," + quote(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
