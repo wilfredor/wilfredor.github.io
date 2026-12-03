@@ -1,53 +1,55 @@
 # wilfredor.github.io
 
-Página personal de Wilfredo Rodríguez (Wilfredor), desarrollador de software y fotógrafo.
-Tres idiomas: español (`/`), inglés (`/en/`) y francés (`/fr/`).
+Página personal de Wilfredo Rodríguez (Wilfredor), desarrollador de software y fotógrafo,
+en español, inglés y francés.
 
-## Secciones
+## Páginas
 
-- **Desarrollo**: experiencia, tecnologías y formación.
-- **Proyectos**: las herramientas para Wikimedia Commons, los proyectos personales, las
-  contribuciones a otros proyectos y los proyectos anteriores.
-- **Fotografía**: las fotos destacadas más votadas según su época, la lista completa,
-  exposiciones y prensa.
-- **Trayectoria** y **Contacto**.
+| Página | Español | Inglés | Francés |
+| --- | --- | --- | --- |
+| Desarrollo (principal) | `/` | `/en/` | `/fr/` |
+| Fotografía | `/fotografia/` | `/en/photography/` | `/fr/photographie/` |
 
-Al imprimir la página (o guardarla en PDF) salen la presentación, la experiencia y los
-proyectos, sin la galería ni los menús.
+La página principal es la profesional: experiencia, tecnologías, formación, proyectos y
+contacto. Al imprimirla, o guardarla en PDF, sale como un currículum sin el menú.
+
+La página de fotografía tiene las cinco finalistas de la Imagen del Año, las fotos destacadas
+más votadas según su época, la lista completa, exposiciones, prensa y trayectoria. Al hacer
+clic en una foto se abre en grande, con enlaces para descargarla en 1280, 1920 y 3840 px
+(solo los anchos menores que el original, porque Commons no hace miniaturas más grandes)
+y el archivo original con su tamaño y su peso.
 
 ## Cómo se genera
 
 Las páginas son HTML estático generado con `python3 build.py` (sin dependencias).
-No hay que editar a mano `index.html`, `en/index.html`, `fr/index.html` ni `sitemap.xml`:
-se cambian los textos en `build.py` o los datos en `data/` y se vuelve a ejecutar el script.
-El script se niega a escribir las páginas si el texto visible tiene rayas (— o –), algo que
+No hay que editar a mano los `index.html` ni `sitemap.xml`. Se cambian los textos en
+`build.py` o los datos en `data/` y se vuelve a ejecutar el script. El script se niega a
+escribir las páginas si el texto visible tiene rayas (— o –), puntos medios (·), algo que
 parezca una dirección de correo o un enlace interno sin destino.
 
-- `build.py`, diccionario `T`: todos los textos en los tres idiomas.
-- `build.py`, `JOB_TAGS`, `SCRIPTS`, `PROJECTS` y `OLD`: lo que no cambia entre idiomas en la parte
-  de desarrollo (tecnologías de cada puesto, scripts de Commons, tarjetas de proyectos y proyectos
-  anteriores).
+- `build.py`, diccionario `T`: todos los textos en los tres idiomas, separados en `home` y `photo`.
+- `build.py`, `JOB_TECH`, `SCRIPTS`, `PROJECTS` y `OLD`: lo que no cambia entre idiomas en la
+  parte de desarrollo.
 - `data/fp_votes.tsv`: todas las fotos destacadas (sin las 5 ilustraciones SVG), en orden de índice,
   con votos a favor, votos en contra, año de la votación y la página de la candidatura cuando el
   archivo cambió de nombre o fue parte de un conjunto.
-- `data/photos.json`: mediana de votos a favor por año (con el tamaño de la muestra), finalistas de la
-  Imagen del Año y los pies de foto en los tres idiomas de las fotos de la galería.
-- `assets/site.css` y `assets/site.js`: estilo, visor de fotos ampliadas y el menú que marca la
-  sección que se está leyendo.
+- `data/photos.json`: mediana de votos a favor por año (con el tamaño de la muestra), las cinco
+  finalistas de la Imagen del Año y, para cada foto que se muestra, su ancho, alto y peso en bytes,
+  su licencia y los pies de foto en los tres idiomas.
+- `assets/site.css` y `assets/site.js`: estilo y visor de fotos con los enlaces de descarga.
 
-Las fotos se cargan desde Wikimedia Commons con `Special:FilePath` en anchos estándar
-(500, 960, 1280 y 1920 px). La mayoría están en dominio público (CC0) y algunas tienen
-licencia CC BY-SA 4.0.
+Las fotos se cargan directamente desde `upload.wikimedia.org`. Las direcciones se calculan como
+lo hace MediaWiki, con el MD5 del nombre del archivo (miniaturas de 500, 960, 1280, 1920 y
+3840 px; las de un SVG son PNG). Los enlaces de descarga llevan `?download`, que hace que los
+servidores de Wikimedia envíen el archivo como adjunto. La mayoría de las fotos están en dominio
+público (CC0) y algunas tienen licencia CC BY-SA 4.0.
 
-## Cifras de desarrollo
+## Cifras
 
-Contadas el 2 de diciembre de 2026:
-
-- 47 usuarios de Commons, además del autor, cargan al menos uno de los scripts: búsqueda
-  `insource:"Wilfredor/<script>"` en las páginas `.js` del espacio Usuario, revisando que la línea
-  no esté comentada. 28 de ellos cargan `commons-batch-uploader`.
-- Unas 64 000 líneas en `src/` de commons-scripts y 1363 grupos de pruebas en sus 11 suites
-  (`npm test`).
+- QICvote: según `Special:GadgetUsage` de Commons (caché del 1 de diciembre de 2026), 2178
+  cuentas lo tienen activado y 438 de ellas estuvieron activas en los últimos 30 días. La página
+  dice "más de 2000". El gadget lo creó Wilfredor el 21 de abril de 2018.
+- Imágenes destacadas (246), de calidad (1823) y valiosas (102): conteo del 2 de diciembre de 2026.
 
 ## Índice de votos
 

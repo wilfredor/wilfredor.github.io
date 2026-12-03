@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """Build the static pages of wilfredor.github.io in Spanish, English and French.
 
+Each language has two pages: the main page, about my work as a developer, and the
+photography page.
+
 Data:
   data/fp_votes.tsv   every featured photo, ranked by index (support votes divided
                       by the median support votes of the featured pictures of its year)
-  data/photos.json    yearly medians, Picture of the Year finalists and the captions
-                      of the photos shown in the gallery
-  The development part lives in this file: JOB_TAGS, SCRIPTS, PROJECTS and OLD hold
+  data/photos.json    yearly medians, Picture of the Year finalists, and the size,
+                      license and captions of the photos shown on the photography page
+  The development part lives in this file: JOB_TECH, SCRIPTS, PROJECTS and OLD hold
   what is the same in every language, T holds the texts.
 
 Run:  python3 build.py
-Writes index.html (es), en/index.html, fr/index.html and sitemap.xml.
+Writes index.html, fotografia/index.html, en/index.html, en/photography/index.html,
+fr/index.html, fr/photographie/index.html, pt/index.html, pt/fotografia/index.html
+and sitemap.xml.
 """
 import csv
+import hashlib
 import html
 import json
 import re
@@ -22,12 +28,19 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parent
 SITE = "https://wilfredor.github.io/"
 C = "https://commons.wikimedia.org/wiki/"
+UP = "https://upload.wikimedia.org/wikipedia/commons/"
 GH = "https://github.com/wilfredor/"
-NB = " "    # no-break space (French punctuation)
+NB = " "    # no-break space
 NNB = " "   # narrow no-break space (thousands)
 
-PAGES = {"es": "", "en": "en/", "fr": "fr/"}
-LOCALE = {"es": "es_ES", "en": "en_US", "fr": "fr_CA"}
+PAGES = {
+    "es": {"home": "", "photo": "fotografia/"},
+    "en": {"home": "en/", "photo": "en/photography/"},
+    "fr": {"home": "fr/", "photo": "fr/photographie/"},
+    "pt": {"home": "pt/", "photo": "pt/fotografia/"},
+}
+LOCALE = {"es": "es_ES", "en": "en_US", "fr": "fr_CA", "pt": "pt_BR"}
+TAG = {"es": "es", "en": "en", "fr": "fr", "pt": "pt-BR"}   # html lang and hreflang
 
 
 def esc(s):
@@ -43,6 +56,16 @@ def filepath(name, width=None):
     return url + (f"?width={width}" if width else "")
 
 
+def media(name):
+    """URL of the original file and of its thumbnails ({w} stands for the width), as MediaWiki builds them."""
+    n = name.replace(" ", "_")
+    h = hashlib.md5(n.encode("utf-8")).hexdigest()
+    enc = quote(n, safe="")
+    base = f"{h[0]}/{h[:2]}/{enc}"
+    png = ".png" if n.lower().endswith(".svg") else ""
+    return UP + base, UP + "thumb/" + base + "/{w}px-" + enc + png
+
+
 def rich(s):
     """Escape a caption and turn *text* into italics."""
     return re.sub(r"\*(.+?)\*", r"<i>\1</i>", esc(s))
@@ -55,14 +78,26 @@ def plain(s):
 def num(n, lang):
     if lang == "en":
         return f"{n:,}"
+    if lang == "pt":
+        return f"{n:,}".replace(",", ".")
     if lang == "es" and n < 10000:
         return str(n)
     return f"{n:,}".replace(",", NNB)
 
 
-def dec(x, lang):
-    s = f"{x:.2f}"
+def dec(x, lang, digits=2):
+    s = f"{x:.{digits}f}"
     return s if lang == "en" else s.replace(".", ",")
+
+
+def size_text(b, lang):
+    mb, kb = ("Mo", "Ko") if lang == "fr" else ("MB", "KB")
+    m = b / 1048576
+    if m >= 10:
+        return f"{round(m)}{NB}{mb}"
+    if m >= 1:
+        return f"{dec(m, lang, 1)}{NB}{mb}"
+    return f"{round(b / 1024)}{NB}{kb}"
 
 
 # ---------------------------------------------------------------- data
@@ -82,18 +117,13 @@ with open(ROOT / "data/fp_votes.tsv", encoding="utf-8", newline="") as fh:
         })
 
 TOP = ROWS[:DATA["top"]]
-missing = [r["file"] for r in TOP if r["file"] not in CAP]
+missing = [f for f in [r["file"] for r in TOP] + list(POTY) if f not in CAP]
 if missing:
     raise SystemExit("missing captions: " + "; ".join(missing))
 
-N_FP, N_QI, N_VI, N_POTY = 246, 1823, 102, 5
-
-# Development figures, counted on 2 December 2026.
-N_EDITORS = 47     # other Commons users whose common.js loads at least one of the scripts
-N_UPLOADER = 28    # of them, the ones loading commons-batch-uploader
-N_LINES = 64000    # "about": 64,605 lines in src/ of commons-scripts
-N_TESTS = 1300     # "more than": 1,363 assertion groups in 11 suites
-DEV_SINCE = 2005
+N_FP, N_QI, N_VI = 246, 1823, 102
+# QICvote on Special:GadgetUsage (cache of 1 December 2026): 2,178 accounts have it on, 438 of them active.
+N_QICVOTE = 2000
 
 # ---------------------------------------------------------------- links
 L = {
@@ -107,11 +137,6 @@ L = {
     "fpc": wiki("Commons:Featured picture candidates"),
     "mop": wiki("Commons:Meet our photographers"),
     "wcf": wiki("Category:Photos par Wilfredor - WikiConvention francophone 2024"),
-    "p2008": wiki("File:Wrist and hand deeper palmar dissection-numbers.svg"),
-    "p2014": wiki("File:Detail of Mulher do chale verde by Cyprien Eugene Boulet.jpg"),
-    "p2018": wiki("File:Château Frontenac city at night.jpg"),
-    "p2020": wiki("File:Château Frontenac, Quebec city, Canada.jpg"),
-    "p2023": wiki("File:Parc publique du Bois-de-Coulonge, Quebec ville, Canada.jpg"),
     "wikidata": "https://www.wikidata.org/wiki/Q115464159",
     "flickr": "https://www.flickr.com/people/71178535@N00/",
     "500px": "https://500px.com/p/wilfredor",
@@ -142,46 +167,43 @@ L = {
     "testvoc_code": GH + "testvocacion",
     "site_code": GH + "wilfredor.github.io",
     "ramq": "https://www.ramq.gouv.qc.ca/",
+    "qic_es": wiki("Help:Gadget-QICvote/es"),
+    "qic_en": wiki("Help:Gadget-QICvote"),
+    "qic_fr": wiki("Help:Gadget-QICvote/fr"),
 }
 PORTRAIT = filepath("User Wilfredor at Sao Paulo Zoo.tif", 500)
 OG_IMAGE = filepath("Parc publique du Bois-de-Coulonge, Quebec ville, Canada.jpg", 1280)
 SAME_AS = [L["wikidata"], L["user"], L["creator"], L["github"], L["gitlab_user"], L["linkedin"],
            L["flickr"], L["500px"], L["youtube"], L["instagram"], L["facebook"], L["blog"]]
+LICENSES = {"Public domain": {"es": "dominio público", "en": "public domain", "fr": "domaine public", "pt": "domínio público"}}
 
 
 def a(key, text):
     return f'<a href="{esc(L[key])}">{text}</a>'
 
 
+def to_page(lang, kind, text):
+    return f'<a href="/{PAGES[lang][kind]}">{text}</a>'
+
+
 # ---------------------------------------------------------------- development data
-# Tags of each job, in the order of T[lang]["jobs"]; empty when the stack is not known.
-JOB_TAGS = [
-    ["C#", ".NET", "TypeScript", "REST", "Docker", "Azure DevOps"],
-    [".NET", "C#"],
-    [],
-    ["C#", "JavaScript", "PHP", "SQL"],
-]
+# Technologies of each job, in the order of T[lang]["home"]["jobs"]; empty when not known.
+JOB_TECH = ["C#, .NET, TypeScript, REST, Docker, Azure DevOps", ".NET, C#", "", "C#, JavaScript, PHP, SQL"]
 # The Commons user scripts, most used first; each has a documentation page User:Wilfredor/<name>.
 SCRIPTS = [
     "commons-batch-uploader", "fpc-voter", "fpc-archiver", "commons-nominator",
     "commons-listfiles-editor", "commons-promotion-filer", "commons-licence-conflicts",
     "commons-sdc-coords", "commons-subcat-overlap", "commons-social", "webamp",
 ]
-TOOL_TAGS = ["JavaScript", "MediaWiki", "IndexedDB", "Node.js"]
-# name None: the name comes from T[lang]["pname"]; links are (label key, link key).
+# key, name (None: from T[lang]["home"]["pname"]), link key, years, technologies
 PROJECTS = [
-    {"key": "familybook", "name": "FamilyBook", "url": L["familybook"], "years": (2026,), "lic": "MIT",
-     "tags": ["Rust", "GPUI", "SQLite"], "links": [("code", "familybook"), ("cli", "familybook_cli")]},
-    {"key": "m1", "name": "m1-kernel", "url": L["m1"], "years": (2026,),
-     "tags": ["Linux", "ARM64", "Shell", "Python"], "links": [("code", "m1"), ("research", "m1sleep")]},
-    {"key": "toolbox", "name": "commons-toolbox", "url": L["toolbox"], "years": (2020, 2025),
-     "tags": ["Python", "MediaWiki", "EXIF"], "links": [("code", "toolbox")]},
-    {"key": "translator", "name": "wiki-script-translator", "url": L["translator"], "years": (2025,),
-     "tags": ["JavaScript", "MediaWiki"], "links": [("code", "translator")]},
-    {"key": "testvoc", "name": None, "url": L["testvoc"], "years": (2016, 2025),
-     "tags": ["HTML", "CSS", "JavaScript"], "links": [("demo", "testvoc"), ("code", "testvoc_code")]},
+    ("familybook", "FamilyBook", "familybook", (2026,), "Rust, GPUI, SQLite"),
+    ("m1", "m1-kernel", "m1", (2026,), "Linux, ARM64, Shell, Python"),
+    ("toolbox", "commons-toolbox", "toolbox", (2020, 2025), "Python, MediaWiki, EXIF"),
+    ("translator", "wiki-script-translator", "translator", (2025,), "JavaScript, MediaWiki"),
+    ("testvoc", None, "testvoc", (2016, 2025), "HTML, CSS, JavaScript"),
 ]
-# Earlier projects: key, year, repository, stack.
+# Earlier projects: key, year, repository, technologies.
 OLD = [
     ("medical", 2005, "medical_records", "PHP, MySQL"),
     ("mimedico", 2005, "mimedico", "PHP, MySQL"),
@@ -193,631 +215,718 @@ OLD = [
     ("mame", 2025, "mame_thumb_downloader", "Python"),
     ("retro", 2026, "retro-explorer", "C#, WinForms"),
 ]
-TOOLS_LINK = '<a href="#tools">{}</a>'
 
 # ---------------------------------------------------------------- texts
 T = {
     "es": {
-        "title": "Wilfredo Rodríguez (Wilfredor) · desarrollador de software y fotógrafo",
-        "desc": "Wilfredo Rodríguez (Wilfredor), desarrollador de software en Quebec (C#, .NET y TypeScript) y fotógrafo en Wikimedia Commons: experiencia, proyectos de código abierto, herramientas para Commons y fotos destacadas.",
-        "sub": "Desarrollador de software y fotógrafo · Quebec, Canadá",
-        "portrait_alt": "Wilfredo Rodríguez en el Zoológico de São Paulo",
+        "nav": ("Desarrollo", "Fotografía"),
+        "nav_label": "Páginas",
+        "lang_label": "Idioma",
         "skip": "Saltar al contenido",
-        "nav_label": "Secciones",
-        "nav": ["Desarrollo", "Proyectos", "Fotografía", "Trayectoria", "Contacto"],
-        "intro": [
-            "Soy desarrollador de software. Desde 2021 trabajo en la Régie de l'assurance maladie du Québec (RAMQ), el seguro de salud público de Quebec, donde hago aplicaciones web completas con C#, .NET y TypeScript, desde el modelo de datos hasta la interfaz. Programo profesionalmente desde 2005.",
-            "En mi tiempo libre fotografío para " + a("user", "Wikimedia Commons") + ", donde más de 240 de mis fotos son imágenes destacadas, y escribo " + TOOLS_LINK.format("herramientas") + f" que hoy usan {N_EDITORS} editores de Commons.",
-            "Nací en Guatire, Venezuela, viví en Maracaibo y en São Paulo, y desde 2017 vivo en la ciudad de Quebec. Hablo español, francés, inglés y portugués.",
-        ],
-        "cta": ("Mi trabajo de desarrollo", "Mis fotos"),
-        "kpi": [
-            ("#dev", "+20 años", f"desarrollando software, desde {DEV_SINCE}"),
-            ("#tools", str(N_EDITORS), "editores de Commons usan mis herramientas"),
-            ("fp", num(N_FP, "es"), "imágenes destacadas en Commons"),
-            ("poty", str(N_POTY), "imágenes finalistas de la Imagen del Año"),
-        ],
-        "dev_h": "Desarrollo de software",
-        "dev_lead": "Trabajo en el servidor y en la interfaz, y respondo por lo que entrego también cuando ya está en producción. Escribo pruebas automatizadas como parte de mi forma de programar.",
-        "exp_h": "Experiencia",
-        "jobs": [
-            ("Desarrollador de software", "Régie de l'assurance maladie du Québec (RAMQ)", "Desde 2021",
-             "Plataforma distribuida del seguro de salud público de Quebec, que cubre a 8,3 millones de personas. Llevo cada funcionalidad desde la primera conversación con el equipo de producto hasta producción: modelo de datos, API REST segura en C# y .NET, interfaz en TypeScript, pruebas automatizadas y entrega con Docker y Azure DevOps. También integro servicios externos de la red de salud detrás de interfaces estables."),
-            ("Analista desarrollador, consultor", "Systematix", "2017 a 2021",
-             f"Para la RAMQ y el Ministerio de Salud de Quebec, hice evolucionar y modernicé sistemas web administrativos en .NET, con pruebas unitarias y documentación técnica. También trabajé en RSIPA, la plataforma clínica del ministerio, que más de {num(20000, 'es')} profesionales usan día y noche."),
-            ("Desarrollador web sénior, consultor", "Ford Motor Company", "2016 a 2017",
-             f"Trabajé en la modernización del sistema de gestión de flotas que usan más de {num(8000, 'es')} clientes: construí la interfaz web, los servicios y la mensajería asíncrona que une los componentes, con datos que envían equipos instalados en los vehículos."),
-            ("Puestos anteriores", "Fenyx do Brasil, Home Doctor, ENELVEN (hoy CORPOELEC), Musipan, Carritel y Sigo", "2005 a 2016",
-             f"Entre otros proyectos: un sistema de análisis de riesgo financiero para {num(10000, 'es')} clientes, una plataforma de atención médica a domicilio, el sistema nacional de licitaciones y la facturación de la empresa eléctrica de Venezuela, que tiene 10 millones de clientes, y varios portales web y sistemas internos."),
-        ],
-        "skills_h": "Tecnologías",
-        "skills": [
-            ("Lenguajes", ["C#", "TypeScript", "JavaScript", "SQL", "Python", "Rust", "PHP", "Java", "C++"]),
-            ("Web y servicios", [".NET", "API REST", "Angular", "React", "Node.js", "HTML y CSS"]),
-            ("Datos", ["SQL Server", "Oracle", "PostgreSQL", "MySQL", "SQLite", "MongoDB", "Redis"]),
-            ("Entrega", ["Docker", "Kubernetes", "Azure", "Azure DevOps", "CI/CD", "Git", "Linux"]),
-            ("Práctica", ["Pruebas automatizadas", "Revisión de código", "Seguridad de API", "Agile y Kanban"]),
-            ("Idiomas", ["Español", "Francés", "Inglés", "Portugués"]),
-        ],
-        "edu_h": "Formación",
-        "edu": "Licenciatura en Informática, Universidad de Oriente, Venezuela, 2005, con el segundo mejor promedio de mi promoción.",
-        "proj_h": "Proyectos",
-        "proj_lead": "Lo que programo fuera del trabajo. Casi todo es de código abierto.",
-        "tools_h": "Herramientas para Wikimedia Commons",
-        "tools": [
-            f"Once scripts de usuario que funcionan en el navegador de cada editor y solo se comunican con la API de Wikimedia. Sirven para subir lotes de fotos en segundo plano, leer una candidatura antes de votar, cerrar y archivar votaciones, nominar fotos y revisar licencias, categorías y coordenadas. Son unas {num(N_LINES, 'es')} líneas de JavaScript, sin dependencias ni compilación, con más de {num(N_TESTS, 'es')} grupos de pruebas automáticas.",
-            f"<b>{N_EDITORS} editores de Commons</b> cargan al menos uno; el de subida por lotes lo usan {N_UPLOADER}. Datos del 2 de diciembre de 2026.",
-        ],
-        "scripts": {
-            "commons-batch-uploader": "Describe un lote de fotos y lo sube en segundo plano, con una cola que sobrevive si recargas la página.",
-            "fpc-voter": "Muestra los datos de la cámara y de calidad mientras lees una candidatura a imagen destacada.",
-            "fpc-archiver": "Cierra y archiva las candidaturas a imagen destacada, que a mano son once ediciones en siete páginas.",
-            "commons-nominator": "Propone una foto como imagen destacada, de calidad o valiosa desde su propia página.",
-            "commons-listfiles-editor": "Renombra, describe y categoriza archivos desde la lista de tus subidas.",
-            "commons-promotion-filer": "Pone tus fotos premiadas en tus propias categorías, a partir de los avisos de los bots.",
-            "commons-licence-conflicts": "Avisa cuando algo en la página de un archivo contradice su licencia.",
-            "commons-sdc-coords": "Compara las coordenadas del texto de la página con las de los datos estructurados.",
-            "commons-subcat-overlap": "Muestra qué archivos de una categoría ya están en alguna de sus subcategorías.",
-            "commons-social": "Presenta las discusiones y los avisos de la comunidad como una red social.",
-            "webamp": "El reproductor Webamp dentro de Commons, para escuchar archivos y categorías de audio.",
+        "home": {
+            "title": "Wilfredo Rodríguez (Wilfredor), desarrollador de software",
+            "desc": "Desarrollador de software en la ciudad de Quebec. Trabajo con C#, .NET y TypeScript. Experiencia, proyectos y herramientas para Wikimedia Commons.",
+            "sub": "Desarrollador de software en la ciudad de Quebec",
+            "portrait_alt": "Wilfredo Rodríguez en el Zoológico de São Paulo",
+            "intro": [
+                "Soy desarrollador de software desde 2005 y trabajo desde 2021 en la Régie de l'assurance maladie du Québec (RAMQ), el seguro de salud público de Quebec. Ahí hago aplicaciones web con C#, .NET y TypeScript.",
+                "Nací en Guatire, Venezuela. Viví en Maracaibo y en São Paulo, y desde 2017 vivo en la ciudad de Quebec. Tengo la triple nacionalidad venezolana, brasileña y canadiense. Hablo español, francés, inglés y portugués.",
+                "Fuera del trabajo escribo herramientas para Wikimedia Commons y tomo fotos. Las fotos tienen " + to_page("es", "photo", "su propia página") + ".",
+            ],
+            "exp_h": "Experiencia",
+            "jobs": [
+                ("Desde 2021", "Desarrollador de software", "Régie de l'assurance maladie du Québec (RAMQ)",
+                 "Trabajo en la plataforma del seguro de salud público, que cubre a 8,3 millones de personas. Me ocupo de funcionalidades completas, desde la primera conversación con el equipo de producto hasta la puesta en producción. Eso incluye el modelo de datos, la API REST en C# y .NET, la interfaz en TypeScript y las pruebas automatizadas. También integro servicios externos de la red de salud."),
+                ("2017 a 2021", "Analista desarrollador, consultor", "Systematix",
+                 f"Trabajé para la RAMQ y el Ministerio de Salud de Quebec. Hice evolucionar y modernicé sistemas web administrativos en .NET, con pruebas unitarias y documentación técnica. También trabajé en RSIPA, la plataforma clínica del ministerio, que usan día y noche más de {num(20000, 'es')} profesionales de la salud."),
+                ("2016 a 2017", "Desarrollador web sénior, consultor", "Ford Motor Company",
+                 f"Trabajé en la modernización del sistema de gestión de flotas, que usan más de {num(8000, 'es')} clientes. Hice la interfaz web, los servicios y la mensajería asíncrona entre los componentes. Los datos llegaban de equipos instalados en los vehículos."),
+                ("2005 a 2016", "Puestos anteriores", "Fenyx do Brasil, Home Doctor, ENELVEN (hoy CORPOELEC), Musipan, Carritel y Sigo",
+                 f"Trabajé, entre otros proyectos, en un sistema de análisis de riesgo financiero para {num(10000, 'es')} clientes, una plataforma de atención médica a domicilio, el sistema nacional de licitaciones y la facturación de la empresa eléctrica de Venezuela, que tiene 10 millones de clientes. También hice portales web y sistemas internos."),
+            ],
+            "skills_h": "Tecnologías",
+            "skills": [
+                ("Lenguajes", "C#, TypeScript, JavaScript, SQL, Python, Rust, PHP, Java, C++"),
+                ("Web y servicios", ".NET, API REST, Angular, React, Node.js"),
+                ("Bases de datos", "SQL Server, Oracle, PostgreSQL, MySQL, SQLite, MongoDB, Redis"),
+                ("Entrega", "Docker, Kubernetes, Azure, Azure DevOps, Git, Linux"),
+                ("Métodos", "pruebas automatizadas, revisión de código, Agile, Kanban"),
+            ],
+            "edu_h": "Formación",
+            "edu": "Licenciatura en Informática en la Universidad de Oriente, Venezuela, en 2005. Me gradué con el segundo mejor promedio de mi promoción.",
+            "proj_h": "Proyectos",
+            "tools_h": "Herramientas para Wikimedia Commons",
+            "tools": [
+                "En 2018 escribí " + a("qic_es", "QICvote") + f", el gadget de Commons para revisar las candidaturas a imagen de calidad. Hoy lo tienen activado más de {num(N_QICVOTE, 'es')} cuentas.",
+                "Más recientemente escribí estos scripts de usuario para Commons. Funcionan en el navegador, solo se comunican con la API de Wikimedia y no tienen dependencias. El código y la documentación están en " + a("gitlab", "el GitLab de Wikimedia") + ".",
+            ],
+            "scripts": {
+                "commons-batch-uploader": "Describe un lote de fotos y lo sube en segundo plano, con una cola que sobrevive si recargas la página.",
+                "fpc-voter": "Muestra los datos de la cámara y de calidad mientras lees una candidatura a imagen destacada.",
+                "fpc-archiver": "Cierra y archiva las candidaturas a imagen destacada, que a mano son once ediciones en siete páginas.",
+                "commons-nominator": "Propone una foto como imagen destacada, de calidad o valiosa desde su propia página.",
+                "commons-listfiles-editor": "Renombra, describe y categoriza archivos desde la lista de tus subidas.",
+                "commons-promotion-filer": "Pone tus fotos premiadas en tus propias categorías, a partir de los avisos de los bots.",
+                "commons-licence-conflicts": "Avisa cuando algo en la página de un archivo contradice su licencia.",
+                "commons-sdc-coords": "Compara las coordenadas del texto de la página con las de los datos estructurados.",
+                "commons-subcat-overlap": "Muestra qué archivos de una categoría ya están en alguna de sus subcategorías.",
+                "commons-social": "Presenta las discusiones y los avisos de la comunidad como una red social.",
+                "webamp": "El reproductor Webamp dentro de Commons, para escuchar archivos y categorías de audio.",
+            },
+            "other_h": "Otros proyectos",
+            "proj": {
+                "familybook": "Aplicación de escritorio para genealogía, para macOS, Windows y Linux. Funciona sin conexión y guarda todo en un solo archivo. Tiene un árbol con varios diseños, sincronización opcional con FamilySearch, análisis de coincidencias de ADN, un mapa de lugares y exportación a PDF. Antes había escrito " + a("familybook_cli", "familybook-cli") + ", que arma un libro de la familia en PDF a partir de FamilySearch.",
+                "m1": "Un kernel de Linux más liviano para el Apple M1 con Fedora Asahi Remix, publicado como paquete RPM. Lo acompaña " + a("m1sleep", "una investigación sobre la suspensión profunda del M1") + ", que concluye que no se puede lograr desde m1n1 porque un cortafuegos del hardware, programado antes del arranque, rechaza las escrituras necesarias.",
+                "toolbox": "Herramientas de línea de comandos para mantener archivos en Commons. Añaden o quitan la geolocalización en el EXIF y en la página, traducen descripciones con Argos Translate y restauran versiones anteriores.",
+                "translator": "Script de usuario para Wikipedia que traduce del inglés al portugués las plantillas de referencias y las fichas, dentro del editor.",
+                "testvoc": "Test vocacional en línea basado en el modelo RIASEC, con 48 preguntas y en 12 idiomas. El " + a("testvoc_code", "código") + " está en GitHub.",
+            },
+            "pname": {"testvoc": "Test vocacional"},
+            "range": "{a} a {b}",
+            "contrib_h": "Contribuciones a otros proyectos",
+            "contrib": [
+                a("kiwix", "Kiwix") + ", el lector de Wikipedia sin conexión, en 2007. Traduje la interfaz, programé parte del instalador y con Emmanuel Engelhart lo instalamos en cientos de centros de información de Venezuela.",
+                a("fpcbot", "FPCBot") + ", el bot que cuenta los votos de las candidaturas a imagen destacada, en 2026. " + a("fpcbot_pr", "Corregí un error") + " que lo detenía cuando una candidatura redirigía a una sección.",
+                a("v2c", "video2commons") + ", que convierte y sube videos a Commons, en 2026. " + a("v2c_pr", "Propuse una API") + " para que otras herramientas, como mi script de subida por lotes, le puedan enviar videos. La propuesta está en revisión.",
+            ],
+            "old_h": "Proyectos anteriores",
+            "old": {
+                "medical": ("Historias clínicas de ortodoncia", "Sistema de historias clínicas con un formulario de 21 secciones y fotos de cada paciente."),
+                "mimedico": ("MiMedico", "Directorio de clínicas, médicos y farmacias de Maracaibo."),
+                "invaders": ("Space Invaders", "El juego de arcade de 1978, en el navegador."),
+                "checkin": ("checkinadmin", "Registro de entrada y salida de equipos, con una versión de consola en C."),
+                "usb": ("USB_blacklist", "Servicio de Windows que solo acepta memorias USB conocidas, para frenar los virus que se propagan por USB."),
+                "multilogin": ("MultiLogin", "Inicio de sesión contra varias bases de datos SQL Server, una por ciudad."),
+                "base64": ("bytesToBase64", "Codificador Base64 escrito a mano, bit a bit."),
+                "mame": ("mame_thumb_downloader", "Descarga y nombra las miniaturas de RetroArch para ROMs de MAME."),
+                "retro": ("Retro Explorer", "Explorador de archivos con el aspecto de Windows 95."),
+            },
+            "old_more": "Todo mi código está en " + a("github", "GitHub") + " y en " + a("gitlab_user", "el GitLab de Wikimedia") + ".",
+            "contact_h": "Contacto",
+            "contact": "Para propuestas de trabajo, escríbeme por " + a("linkedin", "LinkedIn") + ". Para lo demás, déjame un mensaje en " + a("talk", "mi página de discusión de Commons") + ".",
+            "contact_links": [("linkedin", "LinkedIn"), ("github", "GitHub"), ("gitlab_user", "GitLab de Wikimedia"), ("user", "Wikimedia Commons")],
+            "footer": "Página actualizada en diciembre de 2026. " + a("site_code", "El código de este sitio está en GitHub") + ".",
         },
-        "tools_code": "Código y documentación en GitLab",
-        "proj": {
-            "familybook": "Aplicación de escritorio para genealogía. Funciona sin conexión y guarda todo en un solo archivo: árbol con varios diseños, sincronización opcional con FamilySearch, análisis de coincidencias de ADN, mapa de lugares y exportación a PDF. Para macOS, Windows y Linux. Antes había escrito familybook-cli, que arma un libro de la familia en PDF a partir de FamilySearch.",
-            "m1": "Un kernel de Linux más liviano para Apple M1 con Fedora Asahi Remix, publicado como paquete RPM. Lo acompaña una investigación sobre la suspensión profunda del M1, que concluye que no se puede lograr desde m1n1: un cortafuegos del hardware, programado antes del arranque, rechaza las escrituras que hacen falta.",
-            "toolbox": "Herramientas de línea de comandos para mantener archivos en Commons: añadir o quitar la geolocalización en el EXIF y en la página, traducir descripciones con Argos Translate y restaurar versiones anteriores.",
-            "translator": "Script de usuario para Wikipedia que traduce plantillas de referencias e infoboxes del inglés al portugués, dentro del editor.",
-            "testvoc": "Test vocacional en línea basado en el modelo RIASEC, con 48 preguntas y en 12 idiomas.",
+        "photo": {
+            "title": "Fotografía de Wilfredo Rodríguez (Wilfredor)",
+            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) en Wikimedia Commons, con sus imágenes destacadas más votadas y sus cinco finalistas de la Imagen del Año.",
+            "h1": "Fotografía",
+            "intro": [
+                "Tomo fotos para Wikimedia Commons desde 2006 con el usuario Wilfredor. Entre 2015 y 2019 la cuenta se llamó The Photographer. La mayoría de mis fotos están en dominio público, así que cualquiera puede usarlas sin pedirme permiso.",
+                "Fotografío ciudades, iglesias, museos, animales, plantas y escenas de la vida diaria, sobre todo en Venezuela, Brasil y Canadá. En Commons tengo " + a("fp", f"{num(N_FP, 'es')} imágenes destacadas") + ", " + a("qi", f"{num(N_QI, 'es')} imágenes de calidad") + " y " + a("vi", f"{num(N_VI, 'es')} imágenes valiosas") + ". Soy miembro de Wikimedia Venezuela y del Commons Photographers User Group.",
+            ],
+            "fin_h": "Finalistas de la Imagen del Año",
+            "fin_p": a("poty", "Cinco de mis imágenes") + " llegaron a la final del concurso Imagen del Año de Wikimedia Commons.",
+            "top_h": "Mis fotos destacadas más votadas",
+            "top_lead": [
+                "Estas son las {n} fotos destacadas que más apoyo recibieron en su votación. Como en los primeros años votaba menos gente, comparo cada foto con las demás imágenes destacadas de su año. El índice es el número de votos a favor dividido entre la mediana de ese año.",
+                "Al hacer clic en una foto se ve en grande, con enlaces para descargarla en varios tamaños o en su resolución original.",
+            ],
+            "meta": "{y}, {votes}, {o} en contra, índice {i}",
+            "votes": "{s} a favor",
+            "votes_title": "Ver la votación",
+            "poty": "Finalista de la Imagen del Año {y}",
+            "method_sum": "Cómo calculé el índice",
+            "method": "Tomé el resultado de cada votación en " + a("fpc", "las candidaturas a imagen destacada de Commons") + ", con los votos a favor y en contra al cierre. Para cada año calculé la mediana de votos a favor de las imágenes destacadas, con una muestra de unas 300 candidaturas aprobadas. Para 2008 y de 2012 a 2014 usé todas las candidaturas aprobadas de febrero, junio y octubre. El índice es el número de votos a favor dividido entre la mediana del año. Si dos fotos tienen el mismo índice, va primero la que quedó más arriba dentro de su año. Un conjunto de fotos cuenta como una sola votación. Los datos son del 2 de diciembre de 2026.",
+            "med_cols": ("Año", "Mediana de votos a favor", "Candidaturas en la muestra"),
+            "full_sum": "Lista completa de las {n} fotos destacadas, ordenadas por índice",
+            "full_note": "No incluye las 5 ilustraciones en SVG.",
+            "cols": ["#", "Foto", "A favor", "En contra", "Año", "Índice"],
+            "all_fp": "Todas mis imágenes destacadas en Wikimedia Commons",
+            "press_h": "Exposiciones y prensa",
+            "exhibits": "Mis fotos se han expuesto en el Muséum national d'Histoire naturelle de París y en Maracaibo, en el Museo Lía Bermúdez y en la Velada de Santa Lucía. También las han usado la Encyclopaedia Britannica, libros y museos.",
+            "press": [
+                a("wmf2017", "Why does Venezuelan photographer Wilfredo Rodríguez donate his work to the world?") + ", de Samir Elsharbaty. Fundación Wikimedia, 22 de junio de 2017, en inglés.",
+                a("wp20", "Celebrating 20 years of Wikipedia") + " y " + a("story", "mi perfil") + ". Fundación Wikimedia, 2021, en inglés.",
+                a("estimulo", "Wikipedia cumple 20 años: 7 datos que la definen y un venezolano destacado") + ", de Giuliana Chiappe. El Estímulo, 18 de enero de 2021.",
+                a("mop", "Meet our photographers") + ", perfil en Wikimedia Commons, en inglés.",
+            ],
+            "tl_h": "Trayectoria",
+            "timeline": [
+                ("2005", "Empecé a colaborar con Wikipedia."),
+                ("2006", "Abrí mi cuenta en Wikimedia Commons, Wilfredor."),
+                ("2009", "Fui a Wikimania en Buenos Aires."),
+                ("hasta 2013", "Expuse fotos en Maracaibo, entre otros lugares en el Museo Lía Bermúdez y en la Velada de Santa Lucía."),
+                ("2013", "Fui a Wikimania en Hong Kong y me mudé a São Paulo."),
+                ("2015", "Mi cuenta pasó a llamarse The Photographer. En 2019 volvió a ser Wilfredor."),
+                ("2017", "Me mudé a la ciudad de Quebec. La Fundación Wikimedia publicó " + a("wmf2017", "un artículo sobre mi trabajo") + "."),
+                ("2021", "La Fundación Wikimedia me incluyó entre los voluntarios que presentó por " + a("wp20", "los 20 años de Wikipedia") + "."),
+                ("2024", "Participé en la WikiConvention francophone en Quebec y " + a("wcf", "tomé fotos del encuentro") + "."),
+            ],
+            "links_h": "Enlaces",
+            "links_p": "Si quieres hablar de fotos, déjame un mensaje en " + a("talk", "mi página de discusión de Commons") + ".",
+            "links": [("user", "Wikimedia Commons"), ("creator", "Página de autor en Commons"), ("wikidata", "Wikidata"),
+                      ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
+                      ("facebook", "Facebook"), ("blog", "Blog De serrer les dents (2009 a 2013)")],
+            "footer": "Las fotos están alojadas en Wikimedia Commons. La mayoría están en dominio público (CC0) y algunas tienen licencia CC BY-SA 4.0. Cada foto enlaza a su página en Commons, donde figura su licencia. " + a("site_code", "El código de este sitio está en GitHub") + ".",
+            "lb": {"label": "Foto ampliada", "prev": "Anterior", "next": "Siguiente", "close": "Cerrar",
+                   "go": "Ver en Commons", "lic": "Licencia", "dl": "Descargar",
+                   "orig": "Original ({dims}, {size})", "svg": "SVG original ({size})"},
         },
-        "pname": {"testvoc": "Test vocacional"},
-        "lbl": {"code": "Código", "demo": "Probarlo", "research": "Investigación", "cli": "familybook-cli", "lic": "licencia"},
-        "range": "{a} a {b}",
-        "contrib_h": "Contribuciones a otros proyectos",
-        "contrib": [
-            a("kiwix", "Kiwix") + " (2007), el lector de Wikipedia sin conexión: traduje la interfaz, programé parte del instalador y, con Emmanuel Engelhart, lo instalamos en cientos de centros de información de Venezuela.",
-            a("fpcbot", "FPCBot") + " (2026), el bot que cuenta los votos de las candidaturas a imagen destacada en Commons: " + a("fpcbot_pr", "corregí un error") + " que lo detenía cuando una candidatura redirige a una sección.",
-            a("v2c", "video2commons") + " (2026), que convierte y sube videos a Commons: " + a("v2c_pr", "propuse una API") + " para que otras herramientas, como mi script de subida por lotes, le puedan enviar videos. Está en revisión.",
-        ],
-        "old_h": "Proyectos anteriores",
-        "old": {
-            "medical": ("Historias clínicas de ortodoncia", "Sistema de historias clínicas con un formulario de 21 secciones y fotos de cada paciente."),
-            "mimedico": ("MiMedico", "Directorio de clínicas, médicos y farmacias de Maracaibo."),
-            "invaders": ("Space Invaders", "El juego de arcade de 1978, en el navegador."),
-            "checkin": ("checkinadmin", "Registro de entrada y salida de equipos, con una versión de consola en C."),
-            "usb": ("USB_blacklist", "Servicio de Windows que solo acepta memorias USB conocidas, para frenar los virus que se propagan por USB."),
-            "multilogin": ("MultiLogin", "Inicio de sesión contra varias bases de datos SQL Server, una por ciudad."),
-            "base64": ("bytesToBase64", "Codificador Base64 escrito a mano, bit a bit."),
-            "mame": ("mame_thumb_downloader", "Descarga y nombra las miniaturas de RetroArch para ROMs de MAME."),
-            "retro": ("Retro Explorer", "Explorador de archivos con el aspecto de Windows 95."),
-        },
-        "old_more": a("github", "Todo mi código está en GitHub") + " y en " + a("gitlab_user", "el GitLab de Wikimedia") + ".",
-        "photo_h": "Fotografía",
-        "photo_intro": [
-            "Desde 2006 comparto mis fotos en Wikimedia Commons con el usuario Wilfredor (entre 2015 y 2019 la cuenta se llamó The Photographer). La mayoría están en dominio público, para que cualquiera pueda usarlas sin pedir permiso. Fotografío ciudades, iglesias y museos, animales y plantas, y la vida diaria en Venezuela, Brasil, Canadá, Europa y otros lugares.",
-            "Más de 240 de mis fotos son imágenes destacadas de Commons, y cinco de mis imágenes fueron finalistas de la Imagen del Año. Soy miembro de Wikimedia Venezuela y del Commons Photographers User Group.",
-        ],
-        "stats": [
-            ("fp", num(N_FP, "es"), "imágenes destacadas"),
-            ("qi", num(N_QI, "es"), "imágenes de calidad"),
-            ("vi", num(N_VI, "es"), "imágenes valiosas"),
-            ("poty", str(N_POTY), "imágenes finalistas de la Imagen del Año"),
-            ("user", "+" + num(300000, "es"), "ediciones en Commons"),
-            (None, "20 años", "en Commons, desde 2006"),
-        ],
-        "photos_h": "Mis fotos destacadas más votadas",
-        "photos_lead": "Estas son las {n} fotos destacadas que recibieron más apoyo en su votación en Commons. Como en los primeros años votaba menos gente, cada foto se compara con las demás imágenes destacadas de su mismo año: el índice es el número de votos a favor dividido entre la mediana de ese año. Haz clic en una foto para verla en grande.",
-        "meta": "{s} a favor, {o} en contra · {y} · índice {i}",
-        "vote_title": "Ver la votación",
-        "poty": "Finalista de la Imagen del Año {y}",
-        "rank": "Puesto",
-        "method_sum": "Cómo se calculó el índice",
-        "method": "<p>Para cada foto se tomó el resultado de su votación en " + a("fpc", "Commons:Featured picture candidates") + ", es decir, los votos a favor y en contra al cierre. Para cada año se calculó la mediana de votos a favor de las imágenes destacadas de ese año, con una muestra de unas 300 candidaturas por año; para 2008 y de 2012 a 2014 se usaron todas las candidaturas aprobadas de febrero, junio y octubre. El índice es votos a favor ÷ mediana del año. Si dos fotos tienen el mismo índice, va primero la que quedó más arriba dentro de su año. Un conjunto de fotos cuenta como una sola votación. Datos del 2 de diciembre de 2026.</p><p>Mediana de votos a favor por año, con el tamaño de la muestra entre paréntesis:</p>",
-        "full_sum": "Lista completa: las {n} fotos destacadas ordenadas por índice",
-        "full_note": "No incluye las 5 ilustraciones en SVG.",
-        "cols": ["#", "Foto", "A favor", "En contra", "Año", "Índice"],
-        "all_fp": "Ver todas mis imágenes destacadas en Wikimedia Commons",
-        "press_h": "Exposiciones y prensa",
-        "exhibits": "Mis fotos se han expuesto en el Muséum national d'Histoire naturelle de París y en Maracaibo, en el Museo Lía Bermúdez y en la Velada de Santa Lucía. También las han usado la Encyclopaedia Britannica, libros y museos.",
-        "press": [
-            a("wmf2017", "Why does Venezuelan photographer Wilfredo Rodríguez donate his work to the world?") + ", de Samir Elsharbaty. Fundación Wikimedia, 22 de junio de 2017 (en inglés).",
-            a("wp20", "Celebrating 20 years of Wikipedia") + " y " + a("story", "mi perfil") + ". Fundación Wikimedia, 2021 (en inglés).",
-            a("estimulo", "Wikipedia cumple 20 años: 7 datos que la definen y un venezolano destacado") + ", de Giuliana Chiappe. El Estímulo, 18 de enero de 2021.",
-            a("mop", "Meet our photographers") + ", perfil en Wikimedia Commons (en inglés).",
-        ],
-        "timeline_h": "Trayectoria",
-        "timeline": [
-            ("1982", "Nací en Guatire, Venezuela."),
-            ("2005", "Me gradué en Informática en la Universidad de Oriente, núcleo Nueva Esparta, con el segundo mejor promedio de mi promoción, y empecé a trabajar como desarrollador. Ese año también empecé a colaborar con Wikipedia."),
-            ("2006", "Abrí mi cuenta en Wikimedia Commons, Wilfredor."),
-            ("2007", "Colaboré con " + a("kiwix", "Kiwix") + ", el lector de Wikipedia sin conexión: traduje la interfaz, programé parte del instalador y, con Emmanuel Engelhart, lo instalamos en cientos de centros de información de Venezuela."),
-            ("2008", "La primera de mis cinco imágenes finalistas de la Imagen del Año de Commons: una " + a("p2008", "ilustración anatómica de la muñeca y la mano") + "."),
-            ("2009", "Asistí a Wikimania en Buenos Aires."),
-            ("hasta 2013", "Trabajé como desarrollador en ENELVEN, que luego pasó a ser CORPOELEC, en Maracaibo. Expuse fotos en la ciudad, entre otros lugares en el Museo Lía Bermúdez y en la Velada de Santa Lucía."),
-            ("2013", "Asistí a Wikimania en Hong Kong y me mudé a São Paulo."),
-            ("2014", "Finalista de la Imagen del Año con un " + a("p2014", "detalle del cuadro Mulher do chale verde") + ", de Cyprien Eugène Boulet."),
-            ("2015", "Mi cuenta pasó a llamarse The Photographer; en 2019 volvió a ser Wilfredor."),
-            ("2016", "Empecé como desarrollador web sénior, consultor, en Ford Motor Company."),
-            ("2017", "Me instalé en la ciudad de Quebec y empecé como consultor de Systematix para la RAMQ y el Ministerio de Salud. La Fundación Wikimedia publicó " + a("wmf2017", "un artículo sobre mi trabajo") + "."),
-            ("2018", "Finalista de la Imagen del Año con el " + a("p2018", "Château Frontenac de noche") + "."),
-            ("2020", "Finalista de la Imagen del Año con " + a("p2020", "otra vista del Château Frontenac") + "."),
-            ("2021", "Entré a la RAMQ como desarrollador de software. La Fundación Wikimedia me incluyó entre los voluntarios que presentó por " + a("wp20", "los 20 años de Wikipedia") + "."),
-            ("2023", "Finalista de la Imagen del Año con " + a("p2023", "La Terre Mère") + ", una mosaicultura del parque del Bois-de-Coulonge."),
-            ("2024", "Participé en la WikiConvention francophone en Quebec y " + a("wcf", "tomé fotos del encuentro") + "."),
-            ("2026", "Publiqué " + TOOLS_LINK.format("mis herramientas para Commons") + f" en el GitLab de Wikimedia; hoy las usan {N_EDITORS} editores. En Commons tengo {num(N_FP, 'es')} imágenes destacadas, {num(N_QI, 'es')} imágenes de calidad y {num(N_VI, 'es')} imágenes valiosas."),
-        ],
-        "contact_h": "Contacto",
-        "contact": "Para propuestas de trabajo, escríbeme por " + a("linkedin", "LinkedIn") + ". Para todo lo demás, deja un mensaje en " + a("talk", "mi página de discusión de Commons") + ".",
-        "groups": [
-            ("Desarrollo", [a("github", "GitHub"), a("gitlab_user", "GitLab de Wikimedia"), a("linkedin", "LinkedIn")]),
-            ("Wikimedia", [a("user", "Commons") + ", mis fotos", a("fp", "Imágenes destacadas"), a("qi", "Imágenes de calidad"),
-                           a("vi", "Imágenes valiosas"), a("creator", "Página de autor en Commons"), a("wikidata", "Wikidata")]),
-            ("Otras cuentas", [a("flickr", "Flickr"), a("500px", "500px"), a("youtube", "YouTube"), a("instagram", "Instagram"),
-                               a("facebook", "Facebook"), a("blog", "Blog") + ", De serrer les dents (2009 a 2013)"]),
-        ],
-        "footer": "Fotos de Wilfredo Rodríguez (Wilfredor), alojadas en Wikimedia Commons. La mayoría están en dominio público (CC0) y algunas tienen licencia CC BY-SA 4.0; cada foto enlaza a su página en Commons, donde figura su licencia. Datos del 2 de diciembre de 2026. " + a("site_code", "El código de este sitio está en GitHub") + ".",
-        "lb": {"label": "Foto ampliada", "prev": "Anterior", "next": "Siguiente", "close": "Cerrar", "go": "Ver en Commons", "lic": "Licencia"},
     },
     "en": {
-        "title": "Wilfredo Rodríguez (Wilfredor) · software developer and photographer",
-        "desc": "Wilfredo Rodríguez (Wilfredor), software developer in Quebec City (C#, .NET and TypeScript) and photographer on Wikimedia Commons: experience, open source projects, tools for Commons and featured pictures.",
-        "sub": "Software developer and photographer · Quebec City, Canada",
-        "portrait_alt": "Wilfredo Rodríguez at the São Paulo Zoo",
+        "nav": ("Development", "Photography"),
+        "nav_label": "Pages",
+        "lang_label": "Language",
         "skip": "Skip to content",
-        "nav_label": "Sections",
-        "nav": ["Development", "Projects", "Photography", "Timeline", "Contact"],
-        "intro": [
-            "I am a software developer. Since 2021 I have worked at the Régie de l'assurance maladie du Québec (RAMQ), Quebec's public health insurer, where I build complete web applications with C#, .NET and TypeScript, from the data model to the interface. I have been programming professionally since 2005.",
-            "In my spare time I photograph for " + a("user", "Wikimedia Commons") + ", where more than 240 of my photos are featured pictures, and I write " + TOOLS_LINK.format("tools") + f" that {N_EDITORS} Commons editors now use.",
-            "I was born in Guatire, Venezuela, lived in Maracaibo and São Paulo, and have lived in Quebec City since 2017. I speak Spanish, French, English and Portuguese.",
-        ],
-        "cta": ("My development work", "My photos"),
-        "kpi": [
-            ("#dev", "20+ years", f"building software, since {DEV_SINCE}"),
-            ("#tools", str(N_EDITORS), "Commons editors use my tools"),
-            ("fp", num(N_FP, "en"), "featured pictures on Commons"),
-            ("poty", str(N_POTY), "Picture of the Year finalists"),
-        ],
-        "dev_h": "Software development",
-        "dev_lead": "I work on the server and on the interface, and I answer for what I ship once it is in production too. Automated tests are part of how I write code.",
-        "exp_h": "Experience",
-        "jobs": [
-            ("Software developer", "Régie de l'assurance maladie du Québec (RAMQ)", "Since 2021",
-             "Distributed platform of Quebec's public health insurer, which covers 8.3 million people. I take each feature from the first conversation with the product team to production: data model, secure REST API in C# and .NET, TypeScript interface, automated tests and delivery with Docker and Azure DevOps. I also integrate external services of the health network behind stable interfaces."),
-            ("Programmer analyst, consultant", "Systematix", "2017 to 2021",
-             f"For the RAMQ and Quebec's Ministry of Health, I evolved and modernized administrative web systems in .NET, with unit tests and technical documentation. I also worked on RSIPA, the ministry's clinical platform, used day and night by more than {num(20000, 'en')} health professionals."),
-            ("Senior web developer, consultant", "Ford Motor Company", "2016 to 2017",
-             f"I worked on the modernization of the fleet management system used by more than {num(8000, 'en')} customers: I built the web interface, the services and the asynchronous messaging between components, with data sent by devices installed in the vehicles."),
-            ("Earlier roles", "Fenyx do Brasil, Home Doctor, ENELVEN (now CORPOELEC), Musipan, Carritel and Sigo", "2005 to 2016",
-             f"Among other projects: a financial risk analysis system for {num(10000, 'en')} clients, a home care platform, the national tendering system and the billing of Venezuela's electric utility, which has 10 million customers, and several web portals and internal systems."),
-        ],
-        "skills_h": "Technologies",
-        "skills": [
-            ("Languages", ["C#", "TypeScript", "JavaScript", "SQL", "Python", "Rust", "PHP", "Java", "C++"]),
-            ("Web and services", [".NET", "REST APIs", "Angular", "React", "Node.js", "HTML and CSS"]),
-            ("Data", ["SQL Server", "Oracle", "PostgreSQL", "MySQL", "SQLite", "MongoDB", "Redis"]),
-            ("Delivery", ["Docker", "Kubernetes", "Azure", "Azure DevOps", "CI/CD", "Git", "Linux"]),
-            ("Practice", ["Automated testing", "Code review", "API security", "Agile and Kanban"]),
-            ("Spoken languages", ["Spanish", "French", "English", "Portuguese"]),
-        ],
-        "edu_h": "Education",
-        "edu": "Licenciatura en Informática (computer science degree), Universidad de Oriente, Venezuela, 2005, second in my class.",
-        "proj_h": "Projects",
-        "proj_lead": "What I build outside work. Almost all of it is open source.",
-        "tools_h": "Tools for Wikimedia Commons",
-        "tools": [
-            f"Eleven user scripts that run in each editor's browser and talk only to the Wikimedia API. They upload batches of photos in the background, help read a nomination before voting, close and archive votes, nominate photos, and check licenses, categories and coordinates. About {num(N_LINES, 'en')} lines of JavaScript with no dependencies and no build step, covered by more than {num(N_TESTS, 'en')} groups of automated tests.",
-            f"<b>{N_EDITORS} Commons editors</b> load at least one of them; {N_UPLOADER} use the batch uploader. Figures from 2 December 2026.",
-        ],
-        "scripts": {
-            "commons-batch-uploader": "Describe a batch of photos and upload it in the background, with a queue that survives a page reload.",
-            "fpc-voter": "Shows the camera and quality facts while you read a featured picture nomination.",
-            "fpc-archiver": "Closes and archives featured picture nominations, which takes eleven edits on seven pages by hand.",
-            "commons-nominator": "Nominates a photo as a featured, quality or valued image from its own page.",
-            "commons-listfiles-editor": "Renames, describes and categorizes files from the list of your uploads.",
-            "commons-promotion-filer": "Files your promoted pictures into your own categories, from the bots' notices.",
-            "commons-licence-conflicts": "Warns when something on a file page disagrees with its license.",
-            "commons-sdc-coords": "Compares the coordinates in the page text with those in the structured data.",
-            "commons-subcat-overlap": "Shows which files in a category are already in one of its subcategories.",
-            "commons-social": "Shows the community's discussions and notifications like a social network.",
-            "webamp": "The Webamp player inside Commons, to listen to audio files and categories.",
+        "home": {
+            "title": "Wilfredo Rodríguez (Wilfredor), software developer",
+            "desc": "Software developer in Quebec City. I work with C#, .NET and TypeScript. Experience, projects and tools for Wikimedia Commons.",
+            "sub": "Software developer in Quebec City",
+            "portrait_alt": "Wilfredo Rodríguez at the São Paulo Zoo",
+            "intro": [
+                "I have been a software developer since 2005, and since 2021 I have worked at the Régie de l'assurance maladie du Québec (RAMQ), Quebec's public health insurer. There I build web applications with C#, .NET and TypeScript.",
+                "I was born in Guatire, Venezuela. I lived in Maracaibo and São Paulo, and I have lived in Quebec City since 2017. I am a citizen of Venezuela, Brazil and Canada. I speak Spanish, French, English and Portuguese.",
+                "Outside work I write tools for Wikimedia Commons and take photos. The photos have " + to_page("en", "photo", "their own page") + ".",
+            ],
+            "exp_h": "Experience",
+            "jobs": [
+                ("Since 2021", "Software developer", "Régie de l'assurance maladie du Québec (RAMQ)",
+                 "I work on the platform of Quebec's public health insurer, which covers 8.3 million people. I handle complete features, from the first conversation with the product team to production. That includes the data model, the REST API in C# and .NET, the TypeScript interface and the automated tests. I also integrate external services from the health network."),
+                ("2017 to 2021", "Programmer analyst, consultant", "Systematix",
+                 f"I worked for the RAMQ and Quebec's Ministry of Health. I maintained and modernized administrative web systems in .NET, with unit tests and technical documentation. I also worked on RSIPA, the ministry's clinical platform, which more than {num(20000, 'en')} health professionals use day and night."),
+                ("2016 to 2017", "Senior web developer, consultant", "Ford Motor Company",
+                 f"I worked on the modernization of the fleet management system used by more than {num(8000, 'en')} customers. I built the web interface, the services and the asynchronous messaging between components. The data came from devices installed in the vehicles."),
+                ("2005 to 2016", "Earlier roles", "Fenyx do Brasil, Home Doctor, ENELVEN (now CORPOELEC), Musipan, Carritel and Sigo",
+                 f"Among other projects, I worked on a financial risk analysis system for {num(10000, 'en')} clients, a home care platform, the national tendering system and the billing of Venezuela's electric utility, which has 10 million customers. I also built web portals and internal systems."),
+            ],
+            "skills_h": "Technologies",
+            "skills": [
+                ("Languages", "C#, TypeScript, JavaScript, SQL, Python, Rust, PHP, Java, C++"),
+                ("Web and services", ".NET, REST APIs, Angular, React, Node.js"),
+                ("Databases", "SQL Server, Oracle, PostgreSQL, MySQL, SQLite, MongoDB, Redis"),
+                ("Delivery", "Docker, Kubernetes, Azure, Azure DevOps, Git, Linux"),
+                ("Practices", "automated testing, code review, Agile, Kanban"),
+            ],
+            "edu_h": "Education",
+            "edu": "Licenciatura en Informática (computer science degree) from the Universidad de Oriente, Venezuela, in 2005. I graduated second in my class.",
+            "proj_h": "Projects",
+            "tools_h": "Tools for Wikimedia Commons",
+            "tools": [
+                "In 2018 I wrote " + a("qic_en", "QICvote") + f", the Commons gadget for reviewing quality image candidates. More than {num(N_QICVOTE, 'en')} accounts have it turned on today.",
+                "More recently I wrote these user scripts for Commons. They run in the browser, talk only to the Wikimedia API and have no dependencies. The code and documentation are on " + a("gitlab", "Wikimedia's GitLab") + ".",
+            ],
+            "scripts": {
+                "commons-batch-uploader": "Describe a batch of photos and upload it in the background, with a queue that survives a page reload.",
+                "fpc-voter": "Shows the camera and quality facts while you read a featured picture nomination.",
+                "fpc-archiver": "Closes and archives featured picture nominations, which takes eleven edits on seven pages by hand.",
+                "commons-nominator": "Nominates a photo as a featured, quality or valued image from its own page.",
+                "commons-listfiles-editor": "Renames, describes and categorizes files from the list of your uploads.",
+                "commons-promotion-filer": "Files your promoted pictures into your own categories, from the bots' notices.",
+                "commons-licence-conflicts": "Warns when something on a file page disagrees with its license.",
+                "commons-sdc-coords": "Compares the coordinates in the page text with those in the structured data.",
+                "commons-subcat-overlap": "Shows which files in a category are already in one of its subcategories.",
+                "commons-social": "Shows the community's discussions and notifications like a social network.",
+                "webamp": "The Webamp player inside Commons, to listen to audio files and categories.",
+            },
+            "other_h": "Other projects",
+            "proj": {
+                "familybook": "A desktop genealogy app for macOS, Windows and Linux. It works offline and keeps everything in one file. It has a family tree with several layouts, optional FamilySearch sync, DNA match analysis, a map of places and PDF export. Before it I wrote " + a("familybook_cli", "familybook-cli") + ", which makes a family book in PDF from FamilySearch.",
+                "m1": "A lighter Linux kernel for the Apple M1 on Fedora Asahi Remix, published as an RPM package. It comes with " + a("m1sleep", "research on M1 deep sleep") + ", which concludes that it cannot be done from m1n1, because a hardware firewall set up before boot rejects the writes it needs.",
+                "toolbox": "Command line tools to maintain files on Commons. They add or remove geolocation in the EXIF and on the page, translate descriptions with Argos Translate and restore earlier versions.",
+                "translator": "A Wikipedia user script that translates reference and infobox templates from English to Portuguese, inside the editor.",
+                "testvoc": "An online career interest test based on the RIASEC model, with 48 questions in 12 languages. The " + a("testvoc_code", "code") + " is on GitHub.",
+            },
+            "pname": {"testvoc": "Career test"},
+            "range": "{a} to {b}",
+            "contrib_h": "Contributions to other projects",
+            "contrib": [
+                a("kiwix", "Kiwix") + ", the offline Wikipedia reader, in 2007. I translated the interface, wrote part of the installer and, with Emmanuel Engelhart, installed it in hundreds of information centres in Venezuela.",
+                a("fpcbot", "FPCBot") + ", the bot that counts the votes on featured picture nominations, in 2026. " + a("fpcbot_pr", "I fixed a bug") + " that stopped it when a nomination redirected to a section.",
+                a("v2c", "video2commons") + ", which converts and uploads videos to Commons, in 2026. " + a("v2c_pr", "I proposed an API") + " so that other tools, like my batch uploader, can send it videos. The proposal is under review.",
+            ],
+            "old_h": "Earlier projects",
+            "old": {
+                "medical": ("Orthodontic records", "Patient records system with a 21 section clinical form and photos of each patient."),
+                "mimedico": ("MiMedico", "Directory of clinics, doctors and pharmacies in Maracaibo."),
+                "invaders": ("Space Invaders", "The 1978 arcade game, in the browser."),
+                "checkin": ("checkinadmin", "Check-in and check-out log for equipment, with a console version in C."),
+                "usb": ("USB_blacklist", "Windows service that only accepts known USB drives, to stop viruses that spread through USB."),
+                "multilogin": ("MultiLogin", "Login against several SQL Server databases, one per city."),
+                "base64": ("bytesToBase64", "A Base64 encoder written by hand, bit by bit."),
+                "mame": ("mame_thumb_downloader", "Downloads and names RetroArch thumbnails for MAME ROMs."),
+                "retro": ("Retro Explorer", "A file explorer that looks like Windows 95."),
+            },
+            "old_more": "All my code is on " + a("github", "GitHub") + " and on " + a("gitlab_user", "Wikimedia's GitLab") + ".",
+            "contact_h": "Contact",
+            "contact": "For job offers, write to me on " + a("linkedin", "LinkedIn") + ". For anything else, leave me a message on " + a("talk", "my Commons talk page") + ".",
+            "contact_links": [("linkedin", "LinkedIn"), ("github", "GitHub"), ("gitlab_user", "Wikimedia GitLab"), ("user", "Wikimedia Commons")],
+            "footer": "Page updated in December 2026. " + a("site_code", "The code of this site is on GitHub") + ".",
         },
-        "tools_code": "Code and documentation on GitLab",
-        "proj": {
-            "familybook": "Desktop genealogy app. It works offline and keeps everything in a single file: family tree with several layouts, optional FamilySearch sync, DNA match analysis, a map of places and PDF export. For macOS, Windows and Linux. Before it I wrote familybook-cli, which builds a family book in PDF from FamilySearch.",
-            "m1": "A lighter Linux kernel for Apple M1 on Fedora Asahi Remix, published as an RPM package. It comes with research on M1 deep sleep, which concludes that it cannot be done from m1n1: a hardware firewall, set up before boot, rejects the writes it needs.",
-            "toolbox": "Command line tools to maintain files on Commons: add or remove geolocation in the EXIF and on the page, translate descriptions with Argos Translate and restore earlier versions.",
-            "translator": "A Wikipedia user script that translates reference and infobox templates from English to Portuguese, inside the editor.",
-            "testvoc": "An online career interest test based on the RIASEC model, with 48 questions in 12 languages.",
+        "photo": {
+            "title": "Photography by Wilfredo Rodríguez (Wilfredor)",
+            "desc": "Photos by Wilfredo Rodríguez (Wilfredor) on Wikimedia Commons, including the most voted featured pictures and five Picture of the Year finalists.",
+            "h1": "Photography",
+            "intro": [
+                "I have taken photos for Wikimedia Commons since 2006 as Wilfredor. From 2015 to 2019 the account was called The Photographer. Most of my photos are in the public domain, so anyone can use them without asking me.",
+                "I photograph cities, churches, museums, animals, plants and everyday life, mostly in Venezuela, Brazil and Canada. On Commons I have " + a("fp", f"{num(N_FP, 'en')} featured pictures") + ", " + a("qi", f"{num(N_QI, 'en')} quality images") + " and " + a("vi", f"{num(N_VI, 'en')} valued images") + ". I am a member of Wikimedia Venezuela and of the Commons Photographers User Group.",
+            ],
+            "fin_h": "Picture of the Year finalists",
+            "fin_p": a("poty", "Five of my images") + " reached the final of the Wikimedia Commons Picture of the Year contest.",
+            "top_h": "My most voted featured pictures",
+            "top_lead": [
+                "These are the {n} featured pictures that got the most support in their vote. Fewer people voted in the early years, so I compare each photo with the other featured pictures of its year. The index is the number of support votes divided by that year's median.",
+                "Click a photo to see it larger, with links to download it in several sizes or at full resolution.",
+            ],
+            "meta": "{y}, {votes}, {o} against, index {i}",
+            "votes": "{s} for",
+            "votes_title": "See the vote",
+            "poty": "Picture of the Year finalist {y}",
+            "method_sum": "How I calculated the index",
+            "method": "I took the result of each vote on " + a("fpc", "Commons featured picture candidates") + ", with the support and oppose votes at closing. For each year I calculated the median number of support votes of that year's featured pictures, from a sample of about 300 successful nominations. For 2008 and for 2012 to 2014 I used all the successful nominations from February, June and October. The index is the number of support votes divided by the median of the year. When two photos have the same index, the one that ranked higher within its year comes first. A set of photos counts as one vote. The data is from 2 December 2026.",
+            "med_cols": ("Year", "Median support votes", "Nominations in the sample"),
+            "full_sum": "Full list of the {n} featured photos, ranked by index",
+            "full_note": "The 5 SVG illustrations are not included.",
+            "cols": ["#", "Photo", "For", "Against", "Year", "Index"],
+            "all_fp": "All my featured pictures on Wikimedia Commons",
+            "press_h": "Exhibitions and press",
+            "exhibits": "My photos have been exhibited at the Muséum national d'Histoire naturelle in Paris and in Maracaibo, at the Museo Lía Bermúdez and the Velada de Santa Lucía. They have also been used by the Encyclopaedia Britannica, in books and by museums.",
+            "press": [
+                a("wmf2017", "Why does Venezuelan photographer Wilfredo Rodríguez donate his work to the world?") + ", by Samir Elsharbaty. Wikimedia Foundation, 22 June 2017.",
+                a("wp20", "Celebrating 20 years of Wikipedia") + " and " + a("story", "my profile") + ". Wikimedia Foundation, 2021.",
+                a("estimulo", "Wikipedia cumple 20 años: 7 datos que la definen y un venezolano destacado") + ", by Giuliana Chiappe. El Estímulo, 18 January 2021, in Spanish.",
+                a("mop", "Meet our photographers") + ", profile on Wikimedia Commons.",
+            ],
+            "tl_h": "Timeline",
+            "timeline": [
+                ("2005", "Started contributing to Wikipedia."),
+                ("2006", "Opened my Wikimedia Commons account, Wilfredor."),
+                ("2009", "Went to Wikimania in Buenos Aires."),
+                ("until 2013", "Exhibited photos in Maracaibo, among other places at the Museo Lía Bermúdez and the Velada de Santa Lucía."),
+                ("2013", "Went to Wikimania in Hong Kong and moved to São Paulo."),
+                ("2015", "My account was renamed The Photographer. In 2019 it became Wilfredor again."),
+                ("2017", "Moved to Quebec City. The Wikimedia Foundation published " + a("wmf2017", "an article about my work") + "."),
+                ("2021", "The Wikimedia Foundation featured me among the volunteers it presented for " + a("wp20", "Wikipedia's 20th birthday") + "."),
+                ("2024", "Took part in the WikiConvention francophone in Quebec City and " + a("wcf", "photographed the event") + "."),
+            ],
+            "links_h": "Links",
+            "links_p": "To talk about photos, leave me a message on " + a("talk", "my Commons talk page") + ".",
+            "links": [("user", "Wikimedia Commons"), ("creator", "Creator page on Commons"), ("wikidata", "Wikidata"),
+                      ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
+                      ("facebook", "Facebook"), ("blog", "Blog De serrer les dents (2009 to 2013)")],
+            "footer": "The photos are hosted on Wikimedia Commons. Most are in the public domain (CC0) and some are licensed CC BY-SA 4.0. Each photo links to its Commons page, which shows its license. " + a("site_code", "The code of this site is on GitHub") + ".",
+            "lb": {"label": "Enlarged photo", "prev": "Previous", "next": "Next", "close": "Close",
+                   "go": "View on Commons", "lic": "License", "dl": "Download",
+                   "orig": "Original ({dims}, {size})", "svg": "Original SVG ({size})"},
         },
-        "pname": {"testvoc": "Career test"},
-        "lbl": {"code": "Code", "demo": "Try it", "research": "Research", "cli": "familybook-cli", "lic": "license"},
-        "range": "{a} to {b}",
-        "contrib_h": "Contributions to other projects",
-        "contrib": [
-            a("kiwix", "Kiwix") + " (2007), the offline Wikipedia reader: I translated the interface, wrote part of the installer and, with Emmanuel Engelhart, installed it in hundreds of information centres in Venezuela.",
-            a("fpcbot", "FPCBot") + " (2026), the bot that counts the votes of featured picture nominations on Commons: " + a("fpcbot_pr", "I fixed an error") + " that stopped it when a nomination redirects to a section.",
-            a("v2c", "video2commons") + " (2026), which converts and uploads videos to Commons: " + a("v2c_pr", "I proposed an API") + " so that other tools, like my batch uploader, can send it videos. It is under review.",
-        ],
-        "old_h": "Earlier projects",
-        "old": {
-            "medical": ("Orthodontic records", "Patient records system with a 21 section clinical form and photos of each patient."),
-            "mimedico": ("MiMedico", "Directory of clinics, doctors and pharmacies in Maracaibo."),
-            "invaders": ("Space Invaders", "The 1978 arcade game, in the browser."),
-            "checkin": ("checkinadmin", "Check-in and check-out log for equipment, with a console version in C."),
-            "usb": ("USB_blacklist", "Windows service that only accepts known USB drives, to stop viruses that spread through USB."),
-            "multilogin": ("MultiLogin", "Login against several SQL Server databases, one per city."),
-            "base64": ("bytesToBase64", "A Base64 encoder written by hand, bit by bit."),
-            "mame": ("mame_thumb_downloader", "Downloads and names RetroArch thumbnails for MAME ROMs."),
-            "retro": ("Retro Explorer", "A file explorer that looks like Windows 95."),
-        },
-        "old_more": a("github", "All my code is on GitHub") + " and on " + a("gitlab_user", "Wikimedia's GitLab") + ".",
-        "photo_h": "Photography",
-        "photo_intro": [
-            "Since 2006 I have shared my photos on Wikimedia Commons as Wilfredor (from 2015 to 2019 the account was called The Photographer). Most of them are in the public domain, so anyone can use them without asking. I photograph cities, churches and museums, animals and plants, and everyday life in Venezuela, Brazil, Canada, Europe and elsewhere.",
-            "More than 240 of my photos are featured pictures on Commons, and five of my images were Picture of the Year finalists. I am a member of Wikimedia Venezuela and of the Commons Photographers User Group.",
-        ],
-        "stats": [
-            ("fp", num(N_FP, "en"), "featured pictures"),
-            ("qi", num(N_QI, "en"), "quality images"),
-            ("vi", num(N_VI, "en"), "valued images"),
-            ("poty", str(N_POTY), "Picture of the Year finalists"),
-            ("user", num(300000, "en") + "+", "edits on Commons"),
-            (None, "20 years", "on Commons, since 2006"),
-        ],
-        "photos_h": "My most voted featured pictures",
-        "photos_lead": "These are the {n} featured pictures that got the most support in their Commons vote. Fewer people voted in the early years, so each photo is compared with the other featured pictures of the same year: the index is the number of support votes divided by that year's median. Click a photo to see it larger.",
-        "meta": "{s} support, {o} oppose · {y} · index {i}",
-        "vote_title": "See the vote",
-        "poty": "Picture of the Year finalist {y}",
-        "rank": "Rank",
-        "method_sum": "How the index was calculated",
-        "method": "<p>For each photo, the result of its vote on " + a("fpc", "Commons:Featured picture candidates") + " was taken: the support and oppose votes at closing. For each year, the median number of support votes of that year's featured pictures was calculated from a sample of about 300 nominations per year; for 2008 and for 2012 to 2014, all successful nominations from February, June and October were used. The index is support votes ÷ the median of the year. When two photos have the same index, the one that ranked higher within its year comes first. A set of photos counts as one vote. Data from 2 December 2026.</p><p>Median support votes per year, with the sample size in parentheses:</p>",
-        "full_sum": "Full list: all {n} featured photos ranked by index",
-        "full_note": "The 5 SVG illustrations are not included.",
-        "cols": ["#", "Photo", "Support", "Oppose", "Year", "Index"],
-        "all_fp": "See all my featured pictures on Wikimedia Commons",
-        "press_h": "Exhibitions and press",
-        "exhibits": "My photos have been exhibited at the Muséum national d'Histoire naturelle in Paris and in Maracaibo, at the Museo Lía Bermúdez and the Velada de Santa Lucía. They have also been used by the Encyclopaedia Britannica, in books and by museums.",
-        "press": [
-            a("wmf2017", "Why does Venezuelan photographer Wilfredo Rodríguez donate his work to the world?") + ", by Samir Elsharbaty. Wikimedia Foundation, 22 June 2017.",
-            a("wp20", "Celebrating 20 years of Wikipedia") + " and " + a("story", "my profile") + ". Wikimedia Foundation, 2021.",
-            a("estimulo", "Wikipedia cumple 20 años: 7 datos que la definen y un venezolano destacado") + ", by Giuliana Chiappe. El Estímulo, 18 January 2021 (in Spanish).",
-            a("mop", "Meet our photographers") + ", profile on Wikimedia Commons.",
-        ],
-        "timeline_h": "Timeline",
-        "timeline": [
-            ("1982", "Born in Guatire, Venezuela."),
-            ("2005", "Graduated in computer science (Licenciatura en Informática) from the Universidad de Oriente, Nueva Esparta campus, second in my class, and started working as a developer. That year I also started contributing to Wikipedia."),
-            ("2006", "Opened my Wikimedia Commons account, Wilfredor."),
-            ("2007", "Worked with " + a("kiwix", "Kiwix") + ", the offline Wikipedia reader: I translated the interface, wrote part of the installer and, with Emmanuel Engelhart, installed it in hundreds of information centres in Venezuela."),
-            ("2008", "The first of my five Picture of the Year finalists on Commons: an " + a("p2008", "anatomical illustration of the wrist and hand") + "."),
-            ("2009", "Attended Wikimania in Buenos Aires."),
-            ("until 2013", "Worked as a developer at ENELVEN, later CORPOELEC, in Maracaibo. Exhibited photos in the city, among other places at the Museo Lía Bermúdez and the Velada de Santa Lucía."),
-            ("2013", "Attended Wikimania in Hong Kong and moved to São Paulo."),
-            ("2014", "Picture of the Year finalist with a " + a("p2014", "detail of the painting Mulher do chale verde") + " by Cyprien Eugène Boulet."),
-            ("2015", "My account was renamed The Photographer; in 2019 it became Wilfredor again."),
-            ("2016", "Started as a senior web developer, consultant, at Ford Motor Company."),
-            ("2017", "Settled in Quebec City and started as a Systematix consultant for the RAMQ and the Ministry of Health. The Wikimedia Foundation published " + a("wmf2017", "an article about my work") + "."),
-            ("2018", "Picture of the Year finalist with the " + a("p2018", "Château Frontenac at night") + "."),
-            ("2020", "Picture of the Year finalist with " + a("p2020", "another view of the Château Frontenac") + "."),
-            ("2021", "Joined the RAMQ as a software developer. The Wikimedia Foundation featured me among the volunteers it presented for " + a("wp20", "Wikipedia's 20th birthday") + "."),
-            ("2023", "Picture of the Year finalist with " + a("p2023", "La Terre Mère") + ", a plant sculpture in Bois-de-Coulonge Park."),
-            ("2024", "Took part in the WikiConvention francophone in Quebec City and " + a("wcf", "photographed the event") + "."),
-            ("2026", "Published " + TOOLS_LINK.format("my tools for Commons") + f" on Wikimedia's GitLab; {N_EDITORS} editors use them today. On Commons I have {num(N_FP, 'en')} featured pictures, {num(N_QI, 'en')} quality images and {num(N_VI, 'en')} valued images."),
-        ],
-        "contact_h": "Contact",
-        "contact": "For work, write to me on " + a("linkedin", "LinkedIn") + ". For anything else, leave a message on " + a("talk", "my Commons talk page") + ".",
-        "groups": [
-            ("Development", [a("github", "GitHub"), a("gitlab_user", "Wikimedia GitLab"), a("linkedin", "LinkedIn")]),
-            ("Wikimedia", [a("user", "Commons") + ", my photos", a("fp", "Featured pictures"), a("qi", "Quality images"),
-                           a("vi", "Valued images"), a("creator", "Creator page on Commons"), a("wikidata", "Wikidata")]),
-            ("Other accounts", [a("flickr", "Flickr"), a("500px", "500px"), a("youtube", "YouTube"), a("instagram", "Instagram"),
-                                a("facebook", "Facebook"), a("blog", "Blog") + ", De serrer les dents (2009 to 2013)"]),
-        ],
-        "footer": "Photos by Wilfredo Rodríguez (Wilfredor), hosted on Wikimedia Commons. Most are in the public domain (CC0) and some are licensed CC BY-SA 4.0; each photo links to its Commons page, which shows its license. Figures from 2 December 2026. " + a("site_code", "The code of this site is on GitHub") + ".",
-        "lb": {"label": "Enlarged photo", "prev": "Previous", "next": "Next", "close": "Close", "go": "View on Commons", "lic": "License"},
     },
     "fr": {
-        "title": "Wilfredo Rodríguez (Wilfredor) · développeur logiciel et photographe",
-        "desc": f"Wilfredo Rodríguez (Wilfredor), développeur logiciel à Québec (C#, .NET et TypeScript) et photographe sur Wikimedia Commons{NB}: expérience, projets libres, outils pour Commons et images remarquables.",
-        "sub": "Développeur logiciel et photographe · Québec, Canada",
-        "portrait_alt": "Wilfredo Rodríguez au zoo de São Paulo",
+        "nav": ("Développement", "Photographie"),
+        "nav_label": "Pages",
+        "lang_label": "Langue",
         "skip": "Aller au contenu",
-        "nav_label": "Sections",
-        "nav": ["Développement", "Projets", "Photographie", "Parcours", "Contact"],
-        "intro": [
-            "Je suis développeur logiciel. Depuis 2021, je travaille à la Régie de l'assurance maladie du Québec (RAMQ), où je réalise des applications Web complètes en C#, .NET et TypeScript, du modèle de données jusqu'à l'interface. Je programme professionnellement depuis 2005.",
-            "Dans mes temps libres, je photographie pour " + a("user", "Wikimedia Commons") + ", où plus de 240 de mes photos sont des images remarquables, et j'écris des " + TOOLS_LINK.format("outils") + f" qu'utilisent aujourd'hui {N_EDITORS} membres de la communauté de Commons.",
-            "Originaire de Guatire, au Venezuela, j'ai vécu à Maracaibo et à São Paulo, et j'habite à Québec depuis 2017. Je parle espagnol, français, anglais et portugais.",
-        ],
-        "cta": ("Mon travail de développement", "Mes photos"),
-        "kpi": [
-            ("#dev", "+20 ans", f"de développement logiciel, depuis {DEV_SINCE}"),
-            ("#tools", str(N_EDITORS), "membres de Commons utilisent mes outils"),
-            ("fp", num(N_FP, "fr"), "images remarquables sur Commons"),
-            ("poty", str(N_POTY), "images finalistes de l'Image de l'année"),
-        ],
-        "dev_h": "Développement logiciel",
-        "dev_lead": "Je travaille côté serveur et côté interface, et je reste responsable de ce que je livre une fois en production. Les tests automatisés font partie de ma façon d'écrire du code.",
-        "exp_h": "Expérience",
-        "jobs": [
-            ("Développeur logiciel", "Régie de l'assurance maladie du Québec (RAMQ)", "Depuis 2021",
-             f"Plateforme répartie de l'assureur public du Québec, au service de 8,3 millions de personnes assurées. Je prends chaque fonctionnalité de la première discussion avec l'équipe produit jusqu'à la mise en production{NB}: modèle de données, API REST sécurisée en C# et .NET, interface TypeScript, tests automatisés et livraison avec Docker et Azure DevOps. J'intègre aussi des services externes du réseau de la santé derrière des interfaces stables."),
-            ("Analyste développeur, consultant", "Systematix", "2017 à 2021",
-             f"Pour la RAMQ et le ministère de la Santé, j'ai fait évoluer et modernisé des systèmes Web administratifs en .NET, avec tests unitaires et documentation technique. J'ai aussi contribué à RSIPA, la plateforme clinique du ministère, utilisée jour et nuit par plus de {num(20000, 'fr')} intervenants."),
-            ("Développeur Web sénior, consultant", "Ford Motor Company", "2016 à 2017",
-             f"J'ai participé à la modernisation du système de gestion de flotte utilisé par plus de {num(8000, 'fr')} clients{NB}: j'ai construit l'interface Web, les services et la messagerie asynchrone qui relie les composants, avec des données transmises par des équipements installés dans les véhicules."),
-            ("Postes antérieurs", "Fenyx do Brasil, Home Doctor, ENELVEN (aujourd'hui CORPOELEC), Musipan, Carritel et Sigo", "2005 à 2016",
-             f"Entre autres projets{NB}: un système d'analyse de risque financier pour {num(10000, 'fr')} clients, une plateforme de soins à domicile, le système national d'appels d'offres et la facturation du distributeur d'électricité vénézuélien, qui compte 10 millions de clients, ainsi que des portails Web et des systèmes internes."),
-        ],
-        "skills_h": "Technologies",
-        "skills": [
-            ("Langages", ["C#", "TypeScript", "JavaScript", "SQL", "Python", "Rust", "PHP", "Java", "C++"]),
-            ("Web et services", [".NET", "API REST", "Angular", "React", "Node.js", "HTML et CSS"]),
-            ("Données", ["SQL Server", "Oracle", "PostgreSQL", "MySQL", "SQLite", "MongoDB", "Redis"]),
-            ("Livraison", ["Docker", "Kubernetes", "Azure", "Azure DevOps", "CI/CD", "Git", "Linux"]),
-            ("Pratiques", ["Tests automatisés", "Revue de code", "Sécurité des API", "Agile et Kanban"]),
-            ("Langues", ["Espagnol", "Français", "Anglais", "Portugais"]),
-        ],
-        "edu_h": "Formation",
-        "edu": "Licenciatura en Informática (diplôme en informatique), Universidad de Oriente, Venezuela, 2005, deuxième de ma promotion.",
-        "proj_h": "Projets",
-        "proj_lead": "Ce que je programme en dehors du travail. Presque tout est en code source ouvert.",
-        "tools_h": "Outils pour Wikimedia Commons",
-        "tools": [
-            f"Onze scripts utilisateur qui s'exécutent dans le navigateur de chaque personne et ne communiquent qu'avec l'API de Wikimedia. Ils servent à téléverser des lots de photos en arrière-plan, à lire une candidature avant de voter, à clore et archiver les votes, à proposer des photos et à vérifier licences, catégories et coordonnées. Environ {num(N_LINES, 'fr')} lignes de JavaScript, sans dépendances ni compilation, avec plus de {num(N_TESTS, 'fr')} groupes de tests automatisés.",
-            f"<b>{N_EDITORS} membres de Commons</b> en chargent au moins un{NB}; {N_UPLOADER} utilisent le téléverseur par lots. Données du 2 décembre 2026.",
-        ],
-        "scripts": {
-            "commons-batch-uploader": "Décrit un lot de photos et le téléverse en arrière-plan, avec une file d'attente qui survit au rechargement de la page.",
-            "fpc-voter": "Affiche les données de l'appareil et de qualité pendant la lecture d'une candidature aux images remarquables.",
-            "fpc-archiver": "Clôt et archive les candidatures aux images remarquables, soit onze modifications sur sept pages à la main.",
-            "commons-nominator": "Propose une photo comme image remarquable, de qualité ou de valeur depuis sa propre page.",
-            "commons-listfiles-editor": "Renomme, décrit et catégorise des fichiers depuis la liste de ses téléversements.",
-            "commons-promotion-filer": "Range ses images promues dans ses propres catégories, à partir des avis des robots.",
-            "commons-licence-conflicts": "Signale quand quelque chose sur la page d'un fichier contredit sa licence.",
-            "commons-sdc-coords": "Compare les coordonnées du texte de la page avec celles des données structurées.",
-            "commons-subcat-overlap": "Montre quels fichiers d'une catégorie sont déjà dans une de ses sous-catégories.",
-            "commons-social": "Présente les discussions et les notifications de la communauté comme un réseau social.",
-            "webamp": "Le lecteur Webamp dans Commons, pour écouter des fichiers et des catégories audio.",
+        "home": {
+            "title": "Wilfredo Rodríguez (Wilfredor), développeur logiciel",
+            "desc": "Développeur logiciel à Québec. Je travaille en C#, .NET et TypeScript. Expérience, projets et outils pour Wikimedia Commons.",
+            "sub": "Développeur logiciel à Québec",
+            "portrait_alt": "Wilfredo Rodríguez au zoo de São Paulo",
+            "intro": [
+                "Je suis développeur logiciel depuis 2005 et je travaille depuis 2021 à la Régie de l'assurance maladie du Québec (RAMQ), où je réalise des applications Web en C#, .NET et TypeScript.",
+                "Originaire de Guatire, au Venezuela, j'ai vécu à Maracaibo et à São Paulo, et j'habite à Québec depuis 2017. J'ai la triple nationalité vénézuélienne, brésilienne et canadienne. Je parle espagnol, français, anglais et portugais.",
+                "En dehors du travail, j'écris des outils pour Wikimedia Commons et je prends des photos. Les photos ont " + to_page("fr", "photo", "leur propre page") + ".",
+            ],
+            "exp_h": "Expérience",
+            "jobs": [
+                ("Depuis 2021", "Développeur logiciel", "Régie de l'assurance maladie du Québec (RAMQ)",
+                 "Je travaille sur la plateforme de l'assureur public du Québec, qui couvre 8,3 millions de personnes. Je m'occupe de fonctionnalités complètes, de la première discussion avec l'équipe produit jusqu'à la mise en production. Cela comprend le modèle de données, l'API REST en C# et .NET, l'interface en TypeScript et les tests automatisés. J'intègre aussi des services externes du réseau de la santé."),
+                ("2017 à 2021", "Analyste développeur, consultant", "Systematix",
+                 f"J'ai travaillé pour la RAMQ et le ministère de la Santé. J'ai fait évoluer et modernisé des systèmes Web administratifs en .NET, avec tests unitaires et documentation technique. J'ai aussi travaillé sur RSIPA, la plateforme clinique du ministère, que plus de {num(20000, 'fr')} intervenants utilisent jour et nuit."),
+                ("2016 à 2017", "Développeur Web sénior, consultant", "Ford Motor Company",
+                 f"J'ai participé à la modernisation du système de gestion de flotte utilisé par plus de {num(8000, 'fr')} clients. J'ai construit l'interface Web, les services et la messagerie asynchrone entre les composants. Les données venaient d'équipements installés dans les véhicules."),
+                ("2005 à 2016", "Postes antérieurs", "Fenyx do Brasil, Home Doctor, ENELVEN (aujourd'hui CORPOELEC), Musipan, Carritel et Sigo",
+                 f"J'ai travaillé, entre autres, sur un système d'analyse de risque financier pour {num(10000, 'fr')} clients, une plateforme de soins à domicile, le système national d'appels d'offres et la facturation du distributeur d'électricité vénézuélien, qui compte 10 millions de clients. J'ai aussi réalisé des portails Web et des systèmes internes."),
+            ],
+            "skills_h": "Technologies",
+            "skills": [
+                ("Langages", "C#, TypeScript, JavaScript, SQL, Python, Rust, PHP, Java, C++"),
+                ("Web et services", ".NET, API REST, Angular, React, Node.js"),
+                ("Bases de données", "SQL Server, Oracle, PostgreSQL, MySQL, SQLite, MongoDB, Redis"),
+                ("Livraison", "Docker, Kubernetes, Azure, Azure DevOps, Git, Linux"),
+                ("Pratiques", "tests automatisés, revue de code, Agile, Kanban"),
+            ],
+            "edu_h": "Formation",
+            "edu": "Licenciatura en Informática (diplôme en informatique) de l'Universidad de Oriente, au Venezuela, en 2005, deuxième de ma promotion.",
+            "proj_h": "Projets",
+            "tools_h": "Outils pour Wikimedia Commons",
+            "tools": [
+                "En 2018, j'ai écrit " + a("qic_fr", "QICvote") + f", le gadget de Commons qui sert à évaluer les candidatures aux images de qualité. Aujourd'hui, plus de {num(N_QICVOTE, 'fr')} comptes l'ont activé.",
+                "Plus récemment, j'ai écrit ces scripts utilisateur pour Commons. Ils fonctionnent dans le navigateur, ne communiquent qu'avec l'API de Wikimedia et n'ont aucune dépendance. Le code et la documentation sont sur " + a("gitlab", "le GitLab de Wikimedia") + ".",
+            ],
+            "scripts": {
+                "commons-batch-uploader": "Décrit un lot de photos et le téléverse en arrière-plan, avec une file d'attente qui survit au rechargement de la page.",
+                "fpc-voter": "Affiche les données de l'appareil et de qualité pendant la lecture d'une candidature aux images remarquables.",
+                "fpc-archiver": "Clôt et archive les candidatures aux images remarquables, soit onze modifications sur sept pages à la main.",
+                "commons-nominator": "Propose une photo comme image remarquable, de qualité ou de valeur depuis sa propre page.",
+                "commons-listfiles-editor": "Renomme, décrit et catégorise des fichiers depuis la liste de ses téléversements.",
+                "commons-promotion-filer": "Range ses images promues dans ses propres catégories, à partir des avis des robots.",
+                "commons-licence-conflicts": "Signale quand quelque chose sur la page d'un fichier contredit sa licence.",
+                "commons-sdc-coords": "Compare les coordonnées du texte de la page avec celles des données structurées.",
+                "commons-subcat-overlap": "Montre quels fichiers d'une catégorie sont déjà dans une de ses sous-catégories.",
+                "commons-social": "Présente les discussions et les notifications de la communauté comme un réseau social.",
+                "webamp": "Le lecteur Webamp dans Commons, pour écouter des fichiers et des catégories audio.",
+            },
+            "other_h": "Autres projets",
+            "proj": {
+                "familybook": "Une application de bureau de généalogie pour macOS, Windows et Linux. Elle fonctionne hors ligne et garde tout dans un seul fichier. Elle offre un arbre avec plusieurs mises en page, la synchronisation facultative avec FamilySearch, l'analyse des correspondances ADN, une carte des lieux et l'export en PDF. Avant, j'avais écrit " + a("familybook_cli", "familybook-cli") + ", qui produit un livre de famille en PDF à partir de FamilySearch.",
+                "m1": "Un noyau Linux allégé pour l'Apple M1 sous Fedora Asahi Remix, publié en paquet RPM. Il s'accompagne d'" + a("m1sleep", "une recherche sur la veille profonde du M1") + ", qui conclut qu'elle est impossible depuis m1n1, parce qu'un pare-feu matériel configuré avant le démarrage rejette les écritures nécessaires.",
+                "toolbox": "Des outils en ligne de commande pour l'entretien des fichiers sur Commons. Ils ajoutent ou retirent la géolocalisation dans l'EXIF et sur la page, traduisent des descriptions avec Argos Translate et restaurent des versions antérieures.",
+                "translator": "Un script utilisateur pour Wikipédia qui traduit de l'anglais au portugais les modèles de références et les infobox, dans l'éditeur.",
+                "testvoc": "Un test d'orientation en ligne basé sur le modèle RIASEC, avec 48 questions en 12 langues. Le " + a("testvoc_code", "code") + " est sur GitHub.",
+            },
+            "pname": {"testvoc": "Test d'orientation"},
+            "range": "{a} à {b}",
+            "contrib_h": "Contributions à d'autres projets",
+            "contrib": [
+                a("kiwix", "Kiwix") + ", le lecteur de Wikipédia hors ligne, en 2007. J'ai traduit l'interface, écrit une partie du programme d'installation et, avec Emmanuel Engelhart, nous l'avons installé dans des centaines de centres d'information au Venezuela.",
+                a("fpcbot", "FPCBot") + ", le robot qui compte les votes des candidatures aux images remarquables, en 2026. " + a("fpcbot_pr", "J'ai corrigé une erreur") + " qui l'arrêtait quand une candidature redirigeait vers une section.",
+                a("v2c", "video2commons") + ", qui convertit et téléverse des vidéos sur Commons, en 2026. " + a("v2c_pr", "J'ai proposé une API") + " pour que d'autres outils, comme mon téléverseur par lots, puissent lui envoyer des vidéos. La proposition est à l'étude.",
+            ],
+            "old_h": "Projets antérieurs",
+            "old": {
+                "medical": ("Dossiers d'orthodontie", "Système de dossiers patients avec un formulaire clinique de 21 sections et des photos de chaque patient."),
+                "mimedico": ("MiMedico", "Répertoire des cliniques, des médecins et des pharmacies de Maracaibo."),
+                "invaders": ("Space Invaders", "Le jeu d'arcade de 1978, dans le navigateur."),
+                "checkin": ("checkinadmin", "Registre des entrées et sorties d'équipement, avec une version console en C."),
+                "usb": ("USB_blacklist", "Service Windows qui n'accepte que les clés USB connues, contre les virus qui se propagent par USB."),
+                "multilogin": ("MultiLogin", "Connexion à plusieurs bases de données SQL Server, une par ville."),
+                "base64": ("bytesToBase64", "Un encodeur Base64 écrit à la main, bit par bit."),
+                "mame": ("mame_thumb_downloader", "Télécharge et nomme les vignettes RetroArch des ROM de MAME."),
+                "retro": ("Retro Explorer", "Un explorateur de fichiers qui reprend l'apparence de Windows 95."),
+            },
+            "old_more": "Tout mon code est sur " + a("github", "GitHub") + " et sur " + a("gitlab_user", "le GitLab de Wikimedia") + ".",
+            "contact_h": "Contact",
+            "contact": "Pour une offre d'emploi, écrivez-moi sur " + a("linkedin", "LinkedIn") + ". Pour le reste, laissez-moi un message sur " + a("talk", "ma page de discussion sur Commons") + ".",
+            "contact_links": [("linkedin", "LinkedIn"), ("github", "GitHub"), ("gitlab_user", "GitLab de Wikimedia"), ("user", "Wikimedia Commons")],
+            "footer": "Page mise à jour en décembre 2026. " + a("site_code", "Le code de ce site est sur GitHub") + ".",
         },
-        "tools_code": "Code et documentation sur GitLab",
-        "proj": {
-            "familybook": f"Application de bureau de généalogie. Elle fonctionne hors ligne et garde tout dans un seul fichier{NB}: arbre avec plusieurs mises en page, synchronisation facultative avec FamilySearch, analyse des correspondances ADN, carte des lieux et export en PDF. Pour macOS, Windows et Linux. Avant, j'avais écrit familybook-cli, qui produit un livre de famille en PDF à partir de FamilySearch.",
-            "m1": f"Un noyau Linux allégé pour Apple M1 sous Fedora Asahi Remix, publié en paquet RPM. Il s'accompagne d'une recherche sur la veille profonde du M1, qui conclut qu'elle est impossible depuis m1n1{NB}: un pare-feu matériel, configuré avant le démarrage, rejette les écritures nécessaires.",
-            "toolbox": f"Outils en ligne de commande pour l'entretien des fichiers sur Commons{NB}: ajouter ou retirer la géolocalisation dans l'EXIF et sur la page, traduire des descriptions avec Argos Translate et restaurer des versions antérieures.",
-            "translator": "Un script utilisateur pour Wikipédia qui traduit les modèles de références et d'infobox de l'anglais au portugais, dans l'éditeur.",
-            "testvoc": "Un test d'orientation en ligne basé sur le modèle RIASEC, avec 48 questions en 12 langues.",
+        "photo": {
+            "title": "Photographie de Wilfredo Rodríguez (Wilfredor)",
+            "desc": "Photos de Wilfredo Rodríguez (Wilfredor) sur Wikimedia Commons, avec ses images remarquables les plus votées et ses cinq finalistes de l'Image de l'année.",
+            "h1": "Photographie",
+            "intro": [
+                "Je prends des photos pour Wikimedia Commons depuis 2006 sous le nom Wilfredor. De 2015 à 2019, le compte s'appelait The Photographer. La plupart de mes photos sont dans le domaine public, donc tout le monde peut les utiliser sans me demander la permission.",
+                "Je photographie des villes, des églises, des musées, des animaux, des plantes et la vie quotidienne, surtout au Venezuela, au Brésil et au Canada. Sur Commons, j'ai " + a("fp", f"{num(N_FP, 'fr')} images remarquables") + ", " + a("qi", f"{num(N_QI, 'fr')} images de qualité") + " et " + a("vi", f"{num(N_VI, 'fr')} images de valeur") + ". Je suis membre de Wikimedia Venezuela et du Commons Photographers User Group.",
+            ],
+            "fin_h": "Finalistes de l'Image de l'année",
+            "fin_p": a("poty", "Cinq de mes images") + " ont été finalistes du concours Image de l'année de Wikimedia Commons.",
+            "top_h": "Mes images remarquables les plus votées",
+            "top_lead": [
+                "Voici les {n} images remarquables qui ont reçu le plus d'appuis lors de leur vote. Comme il y avait moins de votants dans les premières années, je compare chaque photo aux autres images remarquables de la même année. L'indice est le nombre de votes pour divisé par la médiane de cette année.",
+                "Cliquez sur une photo pour l'agrandir. Des liens permettent de la télécharger en plusieurs tailles ou en pleine résolution.",
+            ],
+            "meta": "{y}, {votes}, {o} contre, indice {i}",
+            "votes": "{s} pour",
+            "votes_title": "Voir le vote",
+            "poty": "Finaliste de l'Image de l'année {y}",
+            "method_sum": "Comment j'ai calculé l'indice",
+            "method": "J'ai pris le résultat de chaque vote des " + a("fpc", "candidatures aux images remarquables de Commons") + ", avec les votes pour et contre à la clôture. Pour chaque année, j'ai calculé la médiane des votes pour des images remarquables, à partir d'un échantillon d'environ 300 candidatures retenues. Pour 2008 et de 2012 à 2014, j'ai utilisé toutes les candidatures retenues de février, juin et octobre. L'indice est le nombre de votes pour divisé par la médiane de l'année. À indice égal, la photo la mieux placée dans son année passe devant. Un ensemble de photos compte comme un seul vote. Données du 2 décembre 2026.",
+            "med_cols": ("Année", "Médiane des votes pour", "Candidatures dans l'échantillon"),
+            "full_sum": "Liste complète des {n} photos remarquables, classées par indice",
+            "full_note": "Les 5 illustrations SVG ne sont pas incluses.",
+            "cols": ["#", "Photo", "Pour", "Contre", "Année", "Indice"],
+            "all_fp": "Toutes mes images remarquables sur Wikimedia Commons",
+            "press_h": "Expositions et presse",
+            "exhibits": "Mes photos ont été exposées au Muséum national d'Histoire naturelle à Paris et à Maracaibo, au Museo Lía Bermúdez et à la Velada de Santa Lucía. L'Encyclopaedia Britannica, des livres et des musées les ont aussi utilisées.",
+            "press": [
+                a("wmf2017", "Why does Venezuelan photographer Wilfredo Rodríguez donate his work to the world?") + ", de Samir Elsharbaty. Fondation Wikimedia, 22 juin 2017, en anglais.",
+                a("wp20", "Celebrating 20 years of Wikipedia") + " et " + a("story", "mon profil") + ". Fondation Wikimedia, 2021, en anglais.",
+                a("estimulo", "Wikipedia cumple 20 años: 7 datos que la definen y un venezolano destacado") + ", de Giuliana Chiappe. El Estímulo, 18 janvier 2021, en espagnol.",
+                a("mop", "Meet our photographers") + ", profil sur Wikimedia Commons, en anglais.",
+            ],
+            "tl_h": "Parcours",
+            "timeline": [
+                ("2005", "Début de mes contributions à Wikipédia."),
+                ("2006", "Création de mon compte Wikimedia Commons, Wilfredor."),
+                ("2009", "Wikimania à Buenos Aires."),
+                ("jusqu'en 2013", "Expositions de photos à Maracaibo, entre autres au Museo Lía Bermúdez et à la Velada de Santa Lucía."),
+                ("2013", "Wikimania à Hong Kong et installation à São Paulo."),
+                ("2015", "Mon compte est renommé The Photographer. Il redevient Wilfredor en 2019."),
+                ("2017", "Installation à Québec. La Fondation Wikimedia publie " + a("wmf2017", "un article sur mon travail") + "."),
+                ("2021", "La Fondation Wikimedia me présente parmi les bénévoles mis en avant pour " + a("wp20", "les 20 ans de Wikipédia") + "."),
+                ("2024", "Participation à la WikiConvention francophone à Québec, dont j'ai " + a("wcf", "pris des photos") + "."),
+            ],
+            "links_h": "Liens",
+            "links_p": "Pour parler de photos, laissez-moi un message sur " + a("talk", "ma page de discussion sur Commons") + ".",
+            "links": [("user", "Wikimedia Commons"), ("creator", "Page Creator sur Commons"), ("wikidata", "Wikidata"),
+                      ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
+                      ("facebook", "Facebook"), ("blog", "Blogue De serrer les dents (2009 à 2013)")],
+            "footer": "Les photos sont hébergées sur Wikimedia Commons. La plupart sont dans le domaine public (CC0) et certaines sont sous licence CC BY-SA 4.0. Chaque photo renvoie à sa page sur Commons, qui indique sa licence. " + a("site_code", "Le code de ce site est sur GitHub") + ".",
+            "lb": {"label": "Photo agrandie", "prev": "Précédente", "next": "Suivante", "close": "Fermer",
+                   "go": "Voir sur Commons", "lic": "Licence", "dl": "Télécharger",
+                   "orig": "Original ({dims}, {size})", "svg": "SVG original ({size})"},
         },
-        "pname": {"testvoc": "Test d'orientation"},
-        "lbl": {"code": "Code", "demo": "L'essayer", "research": "Recherche", "cli": "familybook-cli", "lic": "licence"},
-        "range": "{a} à {b}",
-        "contrib_h": "Contributions à d'autres projets",
-        "contrib": [
-            a("kiwix", "Kiwix") + f" (2007), le lecteur de Wikipédia hors ligne{NB}: j'ai traduit l'interface, écrit une partie du programme d'installation et, avec Emmanuel Engelhart, nous l'avons installé dans des centaines de centres d'information au Venezuela.",
-            a("fpcbot", "FPCBot") + f" (2026), le robot qui compte les votes des candidatures aux images remarquables sur Commons{NB}: " + a("fpcbot_pr", "j'ai corrigé une erreur") + " qui l'arrêtait quand une candidature redirige vers une section.",
-            a("v2c", "video2commons") + f" (2026), qui convertit et téléverse des vidéos sur Commons{NB}: " + a("v2c_pr", "j'ai proposé une API") + " pour que d'autres outils, comme mon téléverseur par lots, puissent lui envoyer des vidéos. La proposition est à l'étude.",
-        ],
-        "old_h": "Projets antérieurs",
-        "old": {
-            "medical": ("Dossiers d'orthodontie", "Système de dossiers patients avec un formulaire clinique de 21 sections et des photos de chaque patient."),
-            "mimedico": ("MiMedico", "Répertoire des cliniques, des médecins et des pharmacies de Maracaibo."),
-            "invaders": ("Space Invaders", "Le jeu d'arcade de 1978, dans le navigateur."),
-            "checkin": ("checkinadmin", "Registre des entrées et sorties d'équipement, avec une version console en C."),
-            "usb": ("USB_blacklist", "Service Windows qui n'accepte que les clés USB connues, contre les virus qui se propagent par USB."),
-            "multilogin": ("MultiLogin", "Connexion à plusieurs bases de données SQL Server, une par ville."),
-            "base64": ("bytesToBase64", "Un encodeur Base64 écrit à la main, bit par bit."),
-            "mame": ("mame_thumb_downloader", "Télécharge et nomme les vignettes RetroArch des ROM de MAME."),
-            "retro": ("Retro Explorer", "Un explorateur de fichiers qui reprend l'apparence de Windows 95."),
+    },
+    "pt": {
+        "nav": ("Desenvolvimento", "Fotografia"),
+        "nav_label": "Páginas",
+        "lang_label": "Idioma",
+        "skip": "Ir para o conteúdo",
+        "home": {
+            "title": "Wilfredo Rodríguez (Wilfredor), desenvolvedor de software",
+            "desc": "Desenvolvedor de software na cidade de Quebec. Trabalho com C#, .NET e TypeScript. Experiência, projetos e ferramentas para o Wikimedia Commons.",
+            "sub": "Desenvolvedor de software na cidade de Quebec",
+            "portrait_alt": "Wilfredo Rodríguez no Zoológico de São Paulo",
+            "intro": [
+                "Sou desenvolvedor de software desde 2005 e trabalho desde 2021 na Régie de l'assurance maladie du Québec (RAMQ), o seguro de saúde público de Quebec. Lá faço aplicações web com C#, .NET e TypeScript.",
+                "Nasci em Guatire, na Venezuela. Morei em Maracaibo e em São Paulo, e desde 2017 moro na cidade de Quebec. Tenho a tripla nacionalidade venezuelana, brasileira e canadense. Falo espanhol, francês, inglês e português.",
+                "Fora do trabalho escrevo ferramentas para o Wikimedia Commons e tiro fotos. As fotos têm " + to_page("pt", "photo", "uma página própria") + ".",
+            ],
+            "exp_h": "Experiência",
+            "jobs": [
+                ("Desde 2021", "Desenvolvedor de software", "Régie de l'assurance maladie du Québec (RAMQ)",
+                 "Trabalho na plataforma do seguro de saúde público, que cobre 8,3 milhões de pessoas. Cuido de funcionalidades completas, desde a primeira conversa com a equipe de produto até a entrada em produção. Isso inclui o modelo de dados, a API REST em C# e .NET, a interface em TypeScript e os testes automatizados. Também integro serviços externos da rede de saúde."),
+                ("2017 a 2021", "Analista desenvolvedor, consultor", "Systematix",
+                 f"Trabalhei para a RAMQ e para o Ministério da Saúde de Quebec. Fiz evoluir e modernizei sistemas web administrativos em .NET, com testes unitários e documentação técnica. Também trabalhei no RSIPA, a plataforma clínica do ministério, que mais de {num(20000, 'pt')} profissionais de saúde usam dia e noite."),
+                ("2016 a 2017", "Desenvolvedor web sênior, consultor", "Ford Motor Company",
+                 f"Trabalhei na modernização do sistema de gestão de frotas usado por mais de {num(8000, 'pt')} clientes. Fiz a interface web, os serviços e a mensageria assíncrona entre os componentes. Os dados vinham de equipamentos instalados nos veículos."),
+                ("2005 a 2016", "Cargos anteriores", "Fenyx do Brasil, Home Doctor, ENELVEN (hoje CORPOELEC), Musipan, Carritel e Sigo",
+                 f"Trabalhei, entre outros projetos, em um sistema de análise de risco financeiro para {num(10000, 'pt')} clientes, uma plataforma de atendimento médico domiciliar, o sistema nacional de licitações e o faturamento da companhia elétrica da Venezuela, que tem 10 milhões de clientes. Também fiz portais web e sistemas internos."),
+            ],
+            "skills_h": "Tecnologias",
+            "skills": [
+                ("Linguagens", "C#, TypeScript, JavaScript, SQL, Python, Rust, PHP, Java, C++"),
+                ("Web e serviços", ".NET, APIs REST, Angular, React, Node.js"),
+                ("Bancos de dados", "SQL Server, Oracle, PostgreSQL, MySQL, SQLite, MongoDB, Redis"),
+                ("Entrega", "Docker, Kubernetes, Azure, Azure DevOps, Git, Linux"),
+                ("Práticas", "testes automatizados, revisão de código, Agile, Kanban"),
+            ],
+            "edu_h": "Formação",
+            "edu": "Licenciatura en Informática (graduação em informática) pela Universidad de Oriente, na Venezuela, em 2005. Me formei com a segunda melhor média da minha turma.",
+            "proj_h": "Projetos",
+            "tools_h": "Ferramentas para o Wikimedia Commons",
+            "tools": [
+                "Em 2018 escrevi o " + a("qic_en", "QICvote") + f", o gadget do Commons para avaliar as candidaturas a imagem de qualidade. Hoje mais de {num(N_QICVOTE, 'pt')} contas o têm ativado.",
+                "Mais recentemente escrevi estes scripts de usuário para o Commons. Eles funcionam no navegador, só se comunicam com a API da Wikimedia e não têm dependências. O código e a documentação estão no " + a("gitlab", "GitLab da Wikimedia") + ".",
+            ],
+            "scripts": {
+                "commons-batch-uploader": "Descreve um lote de fotos e o envia em segundo plano, com uma fila que sobrevive se você recarregar a página.",
+                "fpc-voter": "Mostra os dados da câmera e de qualidade enquanto você lê uma candidatura a imagem destacada.",
+                "fpc-archiver": "Encerra e arquiva as candidaturas a imagem destacada, que à mão são onze edições em sete páginas.",
+                "commons-nominator": "Indica uma foto como imagem destacada, de qualidade ou de valor a partir da própria página dela.",
+                "commons-listfiles-editor": "Renomeia, descreve e categoriza arquivos a partir da lista dos seus envios.",
+                "commons-promotion-filer": "Coloca as suas fotos premiadas nas suas próprias categorias, a partir dos avisos dos robôs.",
+                "commons-licence-conflicts": "Avisa quando algo na página de um arquivo contradiz a licença dele.",
+                "commons-sdc-coords": "Compara as coordenadas do texto da página com as dos dados estruturados.",
+                "commons-subcat-overlap": "Mostra quais arquivos de uma categoria já estão em alguma das subcategorias dela.",
+                "commons-social": "Apresenta as discussões e os avisos da comunidade como uma rede social.",
+                "webamp": "O reprodutor Webamp dentro do Commons, para ouvir arquivos e categorias de áudio.",
+            },
+            "other_h": "Outros projetos",
+            "proj": {
+                "familybook": "Aplicativo de desktop de genealogia para macOS, Windows e Linux. Funciona sem conexão e guarda tudo em um único arquivo. Tem uma árvore com vários layouts, sincronização opcional com o FamilySearch, análise de correspondências de DNA, um mapa de lugares e exportação para PDF. Antes eu tinha escrito o " + a("familybook_cli", "familybook-cli") + ", que monta um livro da família em PDF a partir do FamilySearch.",
+                "m1": "Um kernel Linux mais leve para o Apple M1 com Fedora Asahi Remix, publicado como pacote RPM. Vem acompanhado de " + a("m1sleep", "uma pesquisa sobre a suspensão profunda do M1") + ", que conclui que ela não pode ser feita a partir do m1n1, porque um firewall do hardware, configurado antes da inicialização, rejeita as escritas necessárias.",
+                "toolbox": "Ferramentas de linha de comando para manter arquivos no Commons. Elas adicionam ou removem a geolocalização no EXIF e na página, traduzem descrições com o Argos Translate e restauram versões anteriores.",
+                "translator": "Script de usuário para a Wikipédia que traduz do inglês para o português as predefinições de referências e as infocaixas, dentro do editor.",
+                "testvoc": "Teste vocacional on-line baseado no modelo RIASEC, com 48 perguntas e em 12 idiomas. O " + a("testvoc_code", "código") + " está no GitHub.",
+            },
+            "pname": {"testvoc": "Teste vocacional"},
+            "range": "{a} a {b}",
+            "contrib_h": "Contribuições a outros projetos",
+            "contrib": [
+                a("kiwix", "Kiwix") + ", o leitor da Wikipédia sem conexão, em 2007. Traduzi a interface, programei parte do instalador e, com Emmanuel Engelhart, o instalamos em centenas de centros de informação na Venezuela.",
+                a("fpcbot", "FPCBot") + ", o robô que conta os votos das candidaturas a imagem destacada, em 2026. " + a("fpcbot_pr", "Corrigi um erro") + " que o parava quando uma candidatura redirecionava para uma seção.",
+                a("v2c", "video2commons") + ", que converte e envia vídeos para o Commons, em 2026. " + a("v2c_pr", "Propus uma API") + " para que outras ferramentas, como o meu script de envio em lote, possam mandar vídeos para ele. A proposta está em revisão.",
+            ],
+            "old_h": "Projetos anteriores",
+            "old": {
+                "medical": ("Prontuários de ortodontia", "Sistema de prontuários com um formulário clínico de 21 seções e fotos de cada paciente."),
+                "mimedico": ("MiMedico", "Diretório de clínicas, médicos e farmácias de Maracaibo."),
+                "invaders": ("Space Invaders", "O jogo de fliperama de 1978, no navegador."),
+                "checkin": ("checkinadmin", "Registro de entrada e saída de equipamentos, com uma versão de console em C."),
+                "usb": ("USB_blacklist", "Serviço do Windows que só aceita pendrives conhecidos, para frear os vírus que se espalham por USB."),
+                "multilogin": ("MultiLogin", "Login em vários bancos de dados SQL Server, um por cidade."),
+                "base64": ("bytesToBase64", "Codificador Base64 escrito à mão, bit a bit."),
+                "mame": ("mame_thumb_downloader", "Baixa e nomeia as miniaturas do RetroArch para ROMs de MAME."),
+                "retro": ("Retro Explorer", "Explorador de arquivos com a aparência do Windows 95."),
+            },
+            "old_more": "Todo o meu código está no " + a("github", "GitHub") + " e no " + a("gitlab_user", "GitLab da Wikimedia") + ".",
+            "contact_h": "Contato",
+            "contact": "Para propostas de trabalho, me escreva pelo " + a("linkedin", "LinkedIn") + ". Para o resto, deixe uma mensagem na " + a("talk", "minha página de discussão do Commons") + ".",
+            "contact_links": [("linkedin", "LinkedIn"), ("github", "GitHub"), ("gitlab_user", "GitLab da Wikimedia"), ("user", "Wikimedia Commons")],
+            "footer": "Página atualizada em dezembro de 2026. " + a("site_code", "O código deste site está no GitHub") + ".",
         },
-        "old_more": a("github", "Tout mon code est sur GitHub") + " et sur " + a("gitlab_user", "le GitLab de Wikimedia") + ".",
-        "photo_h": "Photographie",
-        "photo_intro": [
-            "Depuis 2006, je partage mes photos sur Wikimedia Commons sous le nom Wilfredor (de 2015 à 2019, le compte s'appelait The Photographer). La plupart sont dans le domaine public, pour que tout le monde puisse les utiliser sans demander la permission. Je photographie des villes, des églises et des musées, des animaux et des plantes, et la vie quotidienne au Venezuela, au Brésil, au Canada, en Europe et ailleurs.",
-            "Plus de 240 de mes photos sont des images remarquables sur Commons, et cinq de mes images ont été finalistes de l'Image de l'année. Je suis membre de Wikimedia Venezuela et du Commons Photographers User Group.",
-        ],
-        "stats": [
-            ("fp", num(N_FP, "fr"), "images remarquables"),
-            ("qi", num(N_QI, "fr"), "images de qualité"),
-            ("vi", num(N_VI, "fr"), "images de valeur"),
-            ("poty", str(N_POTY), "images finalistes de l'Image de l'année"),
-            ("user", "+" + num(300000, "fr"), "modifications sur Commons"),
-            (None, "20 ans", "sur Commons, depuis 2006"),
-        ],
-        "photos_h": "Mes images remarquables les plus votées",
-        "photos_lead": f"Voici les {{n}} images remarquables qui ont reçu le plus d'appuis lors de leur vote sur Commons. Comme il y avait moins de votants dans les premières années, chaque photo est comparée aux autres images remarquables de la même année{NB}: l'indice est le nombre de votes pour divisé par la médiane de cette année. Cliquez sur une photo pour l'agrandir.",
-        "meta": "{s} pour, {o} contre · {y} · indice {i}",
-        "vote_title": "Voir le vote",
-        "poty": "Finaliste de l'Image de l'année {y}",
-        "rank": "Rang",
-        "method_sum": "Comment l'indice a été calculé",
-        "method": "<p>Pour chaque photo, on a pris le résultat de son vote sur " + a("fpc", "Commons:Featured picture candidates") + f", c'est-à-dire les votes pour et contre à la clôture. Pour chaque année, on a calculé la médiane des votes pour des images remarquables de cette année, à partir d'un échantillon d'environ 300 candidatures par année{NB}; pour 2008 et de 2012 à 2014, on a utilisé toutes les candidatures retenues de février, juin et octobre. L'indice est votes pour ÷ médiane de l'année. À indice égal, la photo la mieux placée dans son année passe devant. Un ensemble de photos compte comme un seul vote. Données du 2 décembre 2026.</p><p>Médiane des votes pour par année, avec la taille de l'échantillon entre parenthèses{NB}:</p>",
-        "full_sum": f"Liste complète{NB}: les {{n}} photos remarquables classées par indice",
-        "full_note": "Les 5 illustrations SVG ne sont pas incluses.",
-        "cols": ["#", "Photo", "Pour", "Contre", "Année", "Indice"],
-        "all_fp": "Voir toutes mes images remarquables sur Wikimedia Commons",
-        "press_h": "Expositions et presse",
-        "exhibits": "Mes photos ont été exposées au Muséum national d'Histoire naturelle à Paris et à Maracaibo, au Museo Lía Bermúdez et à la Velada de Santa Lucía. L'Encyclopaedia Britannica, des livres et des musées les ont aussi utilisées.",
-        "press": [
-            a("wmf2017", "Why does Venezuelan photographer Wilfredo Rodríguez donate his work to the world?") + ", de Samir Elsharbaty. Fondation Wikimedia, 22 juin 2017 (en anglais).",
-            a("wp20", "Celebrating 20 years of Wikipedia") + " et " + a("story", "mon profil") + ". Fondation Wikimedia, 2021 (en anglais).",
-            a("estimulo", "Wikipedia cumple 20 años: 7 datos que la definen y un venezolano destacado") + ", de Giuliana Chiappe. El Estímulo, 18 janvier 2021 (en espagnol).",
-            a("mop", "Meet our photographers") + ", profil sur Wikimedia Commons (en anglais).",
-        ],
-        "timeline_h": "Parcours",
-        "timeline": [
-            ("1982", "Naissance à Guatire, au Venezuela."),
-            ("2005", "Diplôme en informatique (Licenciatura en Informática) de l'Universidad de Oriente, campus de Nueva Esparta, deuxième de ma promotion, et premier emploi en développement. Début de mes contributions à Wikipédia."),
-            ("2006", "Création de mon compte Wikimedia Commons, Wilfredor."),
-            ("2007", "Collaboration avec " + a("kiwix", "Kiwix") + f", le lecteur de Wikipédia hors ligne{NB}: traduction de l'interface, une partie du programme d'installation et, avec Emmanuel Engelhart, son installation dans des centaines de centres d'information au Venezuela."),
-            ("2008", f"La première de mes cinq images finalistes de l'Image de l'année de Commons{NB}: une " + a("p2008", "illustration anatomique du poignet et de la main") + "."),
-            ("2009", "Wikimania à Buenos Aires."),
-            ("jusqu'en 2013", "Développement de logiciels chez ENELVEN, devenue CORPOELEC, à Maracaibo. Expositions de photos dans la ville, entre autres au Museo Lía Bermúdez et à la Velada de Santa Lucía."),
-            ("2013", "Wikimania à Hong Kong et installation à São Paulo."),
-            ("2014", "Finaliste de l'Image de l'année avec un " + a("p2014", "détail du tableau Mulher do chale verde") + " de Cyprien Eugène Boulet."),
-            ("2015", f"Mon compte est renommé The Photographer{NB}; il redevient Wilfredor en 2019."),
-            ("2016", "Poste de développeur Web sénior, consultant, chez Ford Motor Company."),
-            ("2017", "Installation à Québec et début comme consultant de Systematix pour la RAMQ et le ministère de la Santé. La Fondation Wikimedia publie " + a("wmf2017", "un article sur mon travail") + "."),
-            ("2018", "Finaliste de l'Image de l'année avec le " + a("p2018", "Château Frontenac la nuit") + "."),
-            ("2020", "Finaliste de l'Image de l'année avec " + a("p2020", "une autre vue du Château Frontenac") + "."),
-            ("2021", "Entrée à la RAMQ comme développeur logiciel. La Fondation Wikimedia me présente parmi les bénévoles mis en avant pour " + a("wp20", "les 20 ans de Wikipédia") + "."),
-            ("2023", "Finaliste de l'Image de l'année avec " + a("p2023", "La Terre Mère") + ", une mosaïculture du parc du Bois-de-Coulonge."),
-            ("2024", "Participation à la WikiConvention francophone à Québec, dont j'ai " + a("wcf", "pris des photos") + "."),
-            ("2026", "Publication de " + TOOLS_LINK.format("mes outils pour Commons") + f" sur le GitLab de Wikimedia{NB}; {N_EDITORS} membres de Commons les utilisent aujourd'hui. Sur Commons, {num(N_FP, 'fr')} images remarquables, {num(N_QI, 'fr')} images de qualité et {num(N_VI, 'fr')} images de valeur."),
-        ],
-        "contact_h": "Contact",
-        "contact": "Pour le travail, écrivez-moi sur " + a("linkedin", "LinkedIn") + ". Pour le reste, laissez un message sur " + a("talk", "ma page de discussion sur Commons") + ".",
-        "groups": [
-            ("Développement", [a("github", "GitHub"), a("gitlab_user", "GitLab de Wikimedia"), a("linkedin", "LinkedIn")]),
-            ("Wikimedia", [a("user", "Commons") + ", mes photos", a("fp", "Images remarquables"), a("qi", "Images de qualité"),
-                           a("vi", "Images de valeur"), a("creator", "Page Creator sur Commons"), a("wikidata", "Wikidata")]),
-            ("Autres comptes", [a("flickr", "Flickr"), a("500px", "500px"), a("youtube", "YouTube"), a("instagram", "Instagram"),
-                                a("facebook", "Facebook"), a("blog", "Blogue") + ", De serrer les dents (2009 à 2013)"]),
-        ],
-        "footer": f"Photos de Wilfredo Rodríguez (Wilfredor), hébergées sur Wikimedia Commons. La plupart sont dans le domaine public (CC0) et certaines sont sous licence CC BY-SA 4.0{NB}; chaque photo renvoie à sa page sur Commons, qui indique sa licence. Données du 2 décembre 2026. " + a("site_code", "Le code de ce site est sur GitHub") + ".",
-        "lb": {"label": "Photo agrandie", "prev": "Précédente", "next": "Suivante", "close": "Fermer", "go": "Voir sur Commons", "lic": "Licence"},
+        "photo": {
+            "title": "Fotografia de Wilfredo Rodríguez (Wilfredor)",
+            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) no Wikimedia Commons, com as imagens destacadas mais votadas e as cinco finalistas da Imagem do Ano.",
+            "h1": "Fotografia",
+            "intro": [
+                "Tiro fotos para o Wikimedia Commons desde 2006 com o usuário Wilfredor. Entre 2015 e 2019 a conta se chamou The Photographer. A maioria das minhas fotos está em domínio público, então qualquer pessoa pode usá-las sem me pedir permissão.",
+                "Fotografo cidades, igrejas, museus, animais, plantas e cenas do dia a dia, sobretudo na Venezuela, no Brasil e no Canadá. No Commons tenho " + a("fp", f"{num(N_FP, 'pt')} imagens destacadas") + ", " + a("qi", f"{num(N_QI, 'pt')} imagens de qualidade") + " e " + a("vi", f"{num(N_VI, 'pt')} imagens de valor") + ". Sou membro da Wikimedia Venezuela e do Commons Photographers User Group.",
+            ],
+            "fin_h": "Finalistas da Imagem do Ano",
+            "fin_p": a("poty", "Cinco das minhas imagens") + " chegaram à final do concurso Imagem do Ano do Wikimedia Commons.",
+            "top_h": "Minhas fotos destacadas mais votadas",
+            "top_lead": [
+                "Estas são as {n} fotos destacadas que receberam mais apoio na votação. Como nos primeiros anos menos gente votava, comparo cada foto com as outras imagens destacadas do mesmo ano. O índice é o número de votos a favor dividido pela mediana daquele ano.",
+                "Ao clicar em uma foto, ela abre em tamanho grande, com links para baixá-la em vários tamanhos ou na resolução original.",
+            ],
+            "meta": "{y}, {votes}, {o} contra, índice {i}",
+            "votes": "{s} a favor",
+            "votes_title": "Ver a votação",
+            "poty": "Finalista da Imagem do Ano {y}",
+            "method_sum": "Como calculei o índice",
+            "method": "Peguei o resultado de cada votação nas " + a("fpc", "candidaturas a imagem destacada do Commons") + ", com os votos a favor e contra no encerramento. Para cada ano calculei a mediana de votos a favor das imagens destacadas, com uma amostra de cerca de 300 candidaturas aprovadas. Para 2008 e de 2012 a 2014 usei todas as candidaturas aprovadas de fevereiro, junho e outubro. O índice é o número de votos a favor dividido pela mediana do ano. Se duas fotos têm o mesmo índice, vem primeiro a que ficou mais bem colocada no seu ano. Um conjunto de fotos conta como uma única votação. Os dados são de 2 de dezembro de 2026.",
+            "med_cols": ("Ano", "Mediana de votos a favor", "Candidaturas na amostra"),
+            "full_sum": "Lista completa das {n} fotos destacadas, ordenadas por índice",
+            "full_note": "Não inclui as 5 ilustrações em SVG.",
+            "cols": ["#", "Foto", "A favor", "Contra", "Ano", "Índice"],
+            "all_fp": "Todas as minhas imagens destacadas no Wikimedia Commons",
+            "press_h": "Exposições e imprensa",
+            "exhibits": "Minhas fotos foram expostas no Muséum national d'Histoire naturelle de Paris e em Maracaibo, no Museo Lía Bermúdez e na Velada de Santa Lucía. Também foram usadas pela Encyclopaedia Britannica, em livros e por museus.",
+            "press": [
+                a("wmf2017", "Why does Venezuelan photographer Wilfredo Rodríguez donate his work to the world?") + ", de Samir Elsharbaty. Fundação Wikimedia, 22 de junho de 2017, em inglês.",
+                a("wp20", "Celebrating 20 years of Wikipedia") + " e " + a("story", "meu perfil") + ". Fundação Wikimedia, 2021, em inglês.",
+                a("estimulo", "Wikipedia cumple 20 años: 7 datos que la definen y un venezolano destacado") + ", de Giuliana Chiappe. El Estímulo, 18 de janeiro de 2021, em espanhol.",
+                a("mop", "Meet our photographers") + ", perfil no Wikimedia Commons, em inglês.",
+            ],
+            "tl_h": "Trajetória",
+            "timeline": [
+                ("2005", "Comecei a colaborar com a Wikipédia."),
+                ("2006", "Abri minha conta no Wikimedia Commons, Wilfredor."),
+                ("2009", "Fui à Wikimania em Buenos Aires."),
+                ("até 2013", "Expus fotos em Maracaibo, entre outros lugares no Museo Lía Bermúdez e na Velada de Santa Lucía."),
+                ("2013", "Fui à Wikimania em Hong Kong e me mudei para São Paulo."),
+                ("2015", "Minha conta passou a se chamar The Photographer. Em 2019 voltou a ser Wilfredor."),
+                ("2017", "Me mudei para a cidade de Quebec. A Fundação Wikimedia publicou " + a("wmf2017", "um artigo sobre o meu trabalho") + "."),
+                ("2021", "A Fundação Wikimedia me incluiu entre os voluntários que apresentou pelos " + a("wp20", "20 anos da Wikipédia") + "."),
+                ("2024", "Participei da WikiConvention francophone em Quebec e " + a("wcf", "fotografei o encontro") + "."),
+            ],
+            "links_h": "Links",
+            "links_p": "Para falar de fotos, deixe uma mensagem na " + a("talk", "minha página de discussão do Commons") + ".",
+            "links": [("user", "Wikimedia Commons"), ("creator", "Página de autor no Commons"), ("wikidata", "Wikidata"),
+                      ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
+                      ("facebook", "Facebook"), ("blog", "Blog De serrer les dents (2009 a 2013)")],
+            "footer": "As fotos estão hospedadas no Wikimedia Commons. A maioria está em domínio público (CC0) e algumas têm licença CC BY-SA 4.0. Cada foto leva à sua página no Commons, onde aparece a licença. " + a("site_code", "O código deste site está no GitHub") + ".",
+            "lb": {"label": "Foto ampliada", "prev": "Anterior", "next": "Próxima", "close": "Fechar",
+                   "go": "Ver no Commons", "lic": "Licença", "dl": "Baixar",
+                   "orig": "Original ({dims}, {size})", "svg": "SVG original ({size})"},
+        },
     },
 }
-SECTION_IDS = ["dev", "projects", "photos", "timeline", "contact"]
 FAVICON = ("data:image/svg+xml," + quote(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-    '<circle cx="32" cy="32" r="30" fill="#1c1c1e"/>'
+    '<circle cx="32" cy="32" r="30" fill="#1f1f1f"/>'
     '<text x="32" y="43" font-family="Arial,sans-serif" font-size="30" font-weight="700" '
     'text-anchor="middle" fill="#fff">W</text></svg>', safe=""))
 
 
-# ---------------------------------------------------------------- page parts
-def card(rank, r, lang):
+# ---------------------------------------------------------------- shared parts
+def head(lang, kind, extra=""):
+    t = T[lang][kind]
+    url = SITE + PAGES[lang][kind]
+    alt = "\n".join(f'<link rel="alternate" hreflang="{TAG[l]}" href="{SITE + PAGES[l][kind]}">' for l in PAGES)
+    image, card = (OG_IMAGE, "summary_large_image") if kind == "photo" else (PORTRAIT, "summary")
+    return f"""<!DOCTYPE html>
+<html lang="{TAG[lang]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(t["title"])}</title>
+<meta name="description" content="{esc(t["desc"])}">
+<link rel="canonical" href="{url}">
+{alt}
+<link rel="alternate" hreflang="x-default" href="{SITE + PAGES["es"][kind]}">
+<meta property="og:type" content="{"profile" if kind == "home" else "website"}">
+<meta property="og:title" content="{esc(t["title"])}">
+<meta property="og:description" content="{esc(t["desc"])}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{esc(image)}">
+<meta property="og:locale" content="{LOCALE[lang]}">
+<meta name="twitter:card" content="{card}">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{FAVICON}">
+<link rel="preconnect" href="https://upload.wikimedia.org">
+{extra}<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>"""
+
+
+def topbar(lang, kind):
     t = T[lang]
-    c = CAP[r["file"]]
-    ratio = c["w"] / c["h"]
-    meta = t["meta"].format(s=r["s"], o=r["o"], y=r["y"], i=dec(r["idx"], lang))
-    s_txt = str(r["s"])
-    # link the support count to the nomination page
-    meta = meta.replace(s_txt, f'<a href="{esc(wiki(r["nom"]))}" title="{esc(t["vote_title"])}">{s_txt}</a>', 1)
-    poty = ""
-    if r["file"] in POTY:
-        poty = f'<span class="poty">{esc(t["poty"].format(y=POTY[r["file"]]))}</span>'
-    vw = max(30, min(100, round(ratio * 40)))
-    px = round(ratio * 290)
-    src = lambda w: filepath(r["file"], w)
-    srcset = ", ".join(f"{esc(src(w))} {w}w" for w in (500, 960, 1280))
-    return (
-        f'<figure class="ph" style="--r:{ratio:.4f}" data-lic="{esc(c["lic"])}">'
-        f'<a class="img" href="{esc(wiki("File:" + r["file"]))}" data-full="{esc(filepath(r["file"]))}">'
-        f'<img src="{esc(src(500))}" srcset="{srcset}" sizes="(max-width: 700px) {vw}vw, {px}px" '
-        f'width="500" height="{round(500 / ratio)}" loading="lazy" decoding="async" alt="{esc(plain(c[lang]))}"></a>'
-        f'<span class="rk"><span class="vh">{esc(t["rank"])} </span>{rank}</span>'
-        f'<figcaption><span class="cap">{rich(c[lang])}</span>'
-        f'<span class="meta">{meta}</span>{poty}</figcaption></figure>'
-    )
+    pages = "".join(
+        f'<a href="/{PAGES[lang][k]}"' + (' aria-current="page"' if k == kind else "") + f">{esc(n)}</a>"
+        for k, n in zip(("home", "photo"), t["nav"]))
+    names = {"es": "Español", "en": "English", "fr": "Français", "pt": "Português"}
+    langs = "".join(
+        f'<a href="/{PAGES[l][kind]}" hreflang="{TAG[l]}" lang="{TAG[l]}" title="{names[l]}"'
+        + (' aria-current="true"' if l == lang else "") + f">{l.upper()}</a>"
+        for l in PAGES)
+    return (f'<a class="skip" href="#main">{esc(t["skip"])}</a>\n'
+            f'<header class="top"><div class="wrap">'
+            f'<a class="brand" href="/{PAGES[lang]["home"]}">Wilfredo Rodríguez</a>'
+            f'<nav class="pages" aria-label="{esc(t["nav_label"])}">{pages}</nav>'
+            f'<nav class="lang" aria-label="{esc(t["lang_label"])}">{langs}</nav>'
+            f"</div></header>")
 
 
-def full_table(lang):
-    t = T[lang]
-    head = "".join(
-        ('<th class="n" scope="col">' if i != 1 else '<th scope="col">') + esc(h) + "</th>"
-        for i, h in enumerate(t["cols"]))
-    rows = []
-    for i, r in enumerate(ROWS, 1):
-        name = r["file"]
-        badge = ""
-        if name in POTY:
-            badge = f' <span class="poty">{esc(t["poty"].format(y=POTY[name]))}</span>'
-        rows.append(
-            f'<tr><td class="n">{i}</td>'
-            f'<td><a href="{esc(wiki("File:" + name))}">{esc(re.sub(r"[.](jpe?g|png|tiff?)$", "", name, flags=re.I))}</a>{badge}</td>'
-            f'<td class="n"><a href="{esc(wiki(r["nom"]))}" title="{esc(t["vote_title"])}">{r["s"]}</a></td>'
-            f'<td class="n">{r["o"]}</td><td class="n">{r["y"]}</td><td class="n">{dec(r["idx"], lang)}</td></tr>')
-    return f'<table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
-
-
-def tags(items):
-    if not items:
-        return ""
-    return '<ul class="tags">' + "".join(f"<li>{esc(x)}</li>" for x in items) + "</ul>"
+def link_list(items):
+    return '<ul class="inline">' + "".join(f"<li>{a(k, esc(n))}</li>" for k, n in items) + "</ul>"
 
 
 def years(ys, lang):
-    return str(ys[0]) if len(ys) == 1 else T[lang]["range"].format(a=ys[0], b=ys[1])
+    return str(ys[0]) if len(ys) == 1 else T[lang]["home"]["range"].format(a=ys[0], b=ys[1])
 
 
+# ---------------------------------------------------------------- main page
 def jobs(lang):
     out = []
-    for (title, org, when, desc), tg in zip(T[lang]["jobs"], JOB_TAGS):
-        out.append(f'<li class="job"><p class="when">{esc(when)}</p><h4>{esc(title)}</h4>'
-                   f'<p class="org">{esc(org)}</p><p>{esc(desc)}</p>{tags(tg)}</li>')
-    return '<ol class="jobs">\n' + "\n".join(out) + "\n</ol>"
+    for (when, title, org, desc), tech in zip(T[lang]["home"]["jobs"], JOB_TECH):
+        tech = f'<p class="tech">{esc(tech)}</p>' if tech else ""
+        out.append(f'<li><span class="y">{esc(when)}</span><div><h3>{esc(title)}</h3>'
+                   f'<p class="org">{esc(org)}</p><p>{esc(desc)}</p>{tech}</div></li>')
+    return '<ol class="rows jobs">\n' + "\n".join(out) + "\n</ol>"
 
 
 def skills(lang):
-    groups = "".join(f"<div><h4>{esc(label)}</h4>{tags(items)}</div>" for label, items in T[lang]["skills"])
-    return f'<div class="skills">{groups}</div>'
+    items = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in T[lang]["home"]["skills"])
+    return f'<dl class="skills">{items}</dl>'
 
 
-def tools_card(lang):
-    t = T[lang]
-    paras = "".join(f"<p>{p}</p>" for p in t["tools"][:-1]) + f'<p class="note">{t["tools"][-1]}</p>'
+def scripts(lang):
+    t = T[lang]["home"]
     items = "".join(
         f'<li><a href="{esc(wiki("User:Wilfredor/" + n))}"><code>{esc(n)}</code></a>'
-        f'<span>{esc(t["scripts"][n])}</span></li>' for n in SCRIPTS)
-    return (f'<article class="card wide" id="tools"><h3>{esc(t["tools_h"])}</h3>{paras}'
-            f'<ul class="scripts">{items}</ul>{tags(TOOL_TAGS)}'
-            f'<p class="links"><a href="{esc(L["gitlab"])}">{esc(t["tools_code"])}</a></p></article>')
+        f'<span class="d">{esc(t["scripts"][n])}</span></li>' for n in SCRIPTS)
+    return f'<ul class="scripts">{items}</ul>'
 
 
-def project_cards(lang):
-    t = T[lang]
+def projects(lang):
+    t = T[lang]["home"]
     out = []
-    for p in PROJECTS:
-        name = p["name"] or t["pname"][p["key"]]
-        meta = years(p["years"], lang)
-        if p.get("lic"):
-            meta += f' · {esc(t["lbl"]["lic"])} {esc(p["lic"])}'
-        links = "".join(f'<a href="{esc(L[k])}">{esc(t["lbl"][lab])}</a>' for lab, k in p["links"])
-        out.append(f'<article class="card"><h3><a href="{esc(p["url"])}">{esc(name)}</a></h3>'
-                   f'<p>{esc(t["proj"][p["key"]])}</p>{tags(p["tags"])}'
-                   f'<p class="cmeta">{meta}</p><p class="links">{links}</p></article>')
-    return "\n".join(out)
+    for key, name, link, ys, tech in PROJECTS:
+        name = name or t["pname"][key]
+        out.append(f'<li><span class="y">{years(ys, lang)}</span><div><h4>{a(link, esc(name))}</h4>'
+                   f'<p>{t["proj"][key]}</p><p class="tech">{esc(tech)}</p></div></li>')
+    return '<ul class="rows">\n' + "\n".join(out) + "\n</ul>"
 
 
 def older(lang):
-    t = T[lang]
+    t = T[lang]["home"]
     out = []
     for key, year, repo, tech in OLD:
         name, desc = t["old"][key]
-        out.append(f'<li><span class="y">{year}</span><span><a href="{esc(GH + repo)}">{esc(name)}</a>'
-                   f' <span class="tech">{esc(tech)}</span><br>{esc(desc)}</span></li>')
-    return '<ul class="older">\n' + "\n".join(out) + "\n</ul>"
-
-
-def stat_list(items, cls="stats"):
-    out = []
-    for key, big, small in items:
-        inner = f"<b>{esc(big)}</b><span>{esc(small)}</span>"
-        if key is None:
-            out.append(f"<li><div>{inner}</div></li>")
-        else:
-            href = key if key.startswith("#") else L[key]
-            out.append(f'<li><a href="{esc(href)}">{inner}</a></li>')
-    return f'<ul class="{cls}">{"".join(out)}</ul>'
+        out.append(f'<li><span class="y">{year}</span><div><p><a href="{esc(GH + repo)}">{esc(name)}</a> '
+                   f'<span class="tech">{esc(tech)}</span></p><p>{esc(desc)}</p></div></li>')
+    return '<ul class="rows older">\n' + "\n".join(out) + "\n</ul>"
 
 
 def jsonld(lang):
     data = {
         "@context": "https://schema.org",
         "@type": "Person",
+        "@id": SITE + "#person",
         "name": "Wilfredo Rodríguez",
         "alternateName": ["Wilfredor", "Wilfredo Rafael Rodríguez Hernández", "The Photographer"],
         "url": SITE,
         "image": PORTRAIT,
-        "description": T[lang]["desc"],
+        "description": T[lang]["home"]["desc"],
         "jobTitle": ["Software developer", "Photographer"],
         "worksFor": {"@type": "GovernmentOrganization", "name": "Régie de l'assurance maladie du Québec", "url": L["ramq"]},
         "knowsAbout": ["C#", ".NET", "TypeScript", "JavaScript", "SQL", "Python", "Rust", "Angular", "React",
                        "Docker", "Azure DevOps", "MediaWiki", "Photography"],
         "knowsLanguage": ["es", "fr", "en", "pt"],
-        "nationality": {"@type": "Country", "name": "Venezuela"},
+        "nationality": [{"@type": "Country", "name": n} for n in ("Venezuela", "Brazil", "Canada")],
         "birthPlace": {"@type": "Place", "name": "Guatire, Venezuela"},
         "homeLocation": {"@type": "Place", "name": "Quebec City, Canada"},
         "alumniOf": {"@type": "CollegeOrUniversity", "name": "Universidad de Oriente"},
@@ -831,98 +940,49 @@ def jsonld(lang):
     return json.dumps(data, ensure_ascii=False, indent=1).replace("</", "<\\/")
 
 
-def page(lang):
-    t = T[lang]
-    url = SITE + PAGES[lang]
-    alt = "\n".join(
-        f'<link rel="alternate" hreflang="{l}" href="{SITE + p}">' for l, p in PAGES.items())
-    rel_me = "\n".join(f'<link rel="me" href="{esc(u)}">' for u in SAME_AS[1:])
-    nav = "".join(f'<a href="#{i}">{esc(n)}</a>' for i, n in zip(SECTION_IDS, t["nav"]))
-    names = {"es": "Español", "en": "English", "fr": "Français"}
-    langs = "".join(
-        f'<a href="/{p}" hreflang="{l}" lang="{l}" title="{names[l]}"'
-        + (' aria-current="page"' if l == lang else "") + f">{l.upper()}</a>"
-        for l, p in PAGES.items())
+def home_page(lang):
+    t = T[lang]["home"]
+    rel_me = "".join(f'<link rel="me" href="{esc(u)}">\n' for u in SAME_AS[1:])
+    extra = ('<link rel="preconnect" href="https://commons.wikimedia.org">\n' + rel_me
+             + f'<script type="application/ld+json">\n{jsonld(lang)}\n</script>\n')
     intro = "\n".join(f"<p>{p}</p>" for p in t["intro"])
-    quick = "".join(f'<li><a href="{esc(L[k])}">{n}</a></li>'
-                    for k, n in (("github", "GitHub"), ("linkedin", "LinkedIn"), ("gitlab_user", "GitLab"), ("user", "Commons")))
-    cards = "\n".join(card(i, r, lang) for i, r in enumerate(TOP, 1))
-    meds = "".join(f"<li>{y}: {MED[y]} ({SAMPLE[y]})</li>" for y in sorted(MED))
-    timeline = "\n".join(f'<li><span class="y">{esc(y)}</span><span>{h}</span></li>' for y, h in t["timeline"])
-    photo_intro = "\n".join(f"<p>{esc(p)}</p>" for p in t["photo_intro"])
-    press = "\n".join(f"<li>{p}</li>" for p in t["press"])
+    tools = "\n".join(f"<p>{p}</p>" for p in t["tools"])
     contrib = "\n".join(f"<li>{c}</li>" for c in t["contrib"])
-    groups = "".join(
-        f'<div><h3>{esc(h)}</h3><ul>{"".join("<li>" + x + "</li>" for x in items)}</ul></div>'
-        for h, items in t["groups"])
-    lb = t["lb"]
-    return f"""<!DOCTYPE html>
-<html lang="{lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(t["title"])}</title>
-<meta name="description" content="{esc(t["desc"])}">
-<link rel="canonical" href="{url}">
-{alt}
-<link rel="alternate" hreflang="x-default" href="{SITE}">
-<meta property="og:type" content="profile">
-<meta property="og:title" content="Wilfredo Rodríguez (Wilfredor)">
-<meta property="og:description" content="{esc(t["desc"])}">
-<meta property="og:url" content="{url}">
-<meta property="og:image" content="{esc(OG_IMAGE)}">
-<meta property="og:locale" content="{LOCALE[lang]}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="{FAVICON}">
-<link rel="preconnect" href="https://commons.wikimedia.org">
-<link rel="preconnect" href="https://upload.wikimedia.org">
-{rel_me}
-<link rel="stylesheet" href="/assets/site.css">
-<script type="application/ld+json">
-{jsonld(lang)}
-</script>
-</head>
-<body>
-<a class="skip" href="#main">{esc(t["skip"])}</a>
-<div class="top"><div class="wrap">
-<a class="brand" href="/{PAGES[lang]}">Wilfredor</a>
-<nav aria-label="{esc(t["nav_label"])}">{nav}</nav>
-<div class="lang">{langs}</div>
-</div></div>
+    return f"""{head(lang, "home", extra)}
+{topbar(lang, "home")}
 <main class="wrap" id="main">
-<header class="hero">
-<img src="{esc(PORTRAIT)}" width="136" height="136" alt="{esc(t["portrait_alt"])}">
+<div class="hero">
+<img src="{esc(PORTRAIT)}" width="88" height="88" alt="{esc(t["portrait_alt"])}">
 <div><h1>Wilfredo Rodríguez</h1><p class="sub">{esc(t["sub"])}</p></div>
-</header>
+</div>
 <div class="intro">
 {intro}
 </div>
-<div class="cta"><a class="btn" href="#dev">{esc(t["cta"][0])}</a><a class="btn alt" href="#photos">{esc(t["cta"][1])}</a>
-<ul class="quick">{quick}</ul></div>
-{stat_list(t["kpi"], "stats kpi")}
 
-<section id="dev">
-<h2>{esc(t["dev_h"])}</h2>
-<p class="lead">{esc(t["dev_lead"])}</p>
-<h3>{esc(t["exp_h"])}</h3>
+<section>
+<h2>{esc(t["exp_h"])}</h2>
 {jobs(lang)}
-<h3>{esc(t["skills_h"])}</h3>
+</section>
+
+<section>
+<h2>{esc(t["skills_h"])}</h2>
 {skills(lang)}
-<h3>{esc(t["edu_h"])}</h3>
+</section>
+
+<section>
+<h2>{esc(t["edu_h"])}</h2>
 <p>{esc(t["edu"])}</p>
 </section>
 
-<section id="projects">
+<section>
 <h2>{esc(t["proj_h"])}</h2>
-<p class="lead">{esc(t["proj_lead"])}</p>
-<div class="cards">
-{tools_card(lang)}
-{project_cards(lang)}
-</div>
+<h3>{esc(t["tools_h"])}</h3>
+{tools}
+{scripts(lang)}
+<h3>{esc(t["other_h"])}</h3>
+{projects(lang)}
 <h3>{esc(t["contrib_h"])}</h3>
-<ul class="contrib">
+<ul class="plain">
 {contrib}
 </ul>
 <h3>{esc(t["old_h"])}</h3>
@@ -930,53 +990,159 @@ def page(lang):
 <p>{t["old_more"]}</p>
 </section>
 
-<section id="photos">
-<h2>{esc(t["photo_h"])}</h2>
-<div class="bio">
-{photo_intro}
+<section>
+<h2>{esc(t["contact_h"])}</h2>
+<p>{t["contact"]}</p>
+{link_list(t["contact_links"])}
+</section>
+</main>
+<footer class="wrap foot"><p>{t["footer"]}</p></footer>
+</body>
+</html>
+"""
+
+
+# ---------------------------------------------------------------- photography page
+def license_name(lic, lang):
+    return LICENSES.get(lic, {}).get(lang, lic)
+
+
+def figure(name, lang, metas):
+    """One photo of a gallery. The data-* attributes feed the lightbox and its download links."""
+    c = CAP[name]
+    lb = T[lang]["photo"]["lb"]
+    ratio = c["w"] / c["h"]
+    orig, tpl = media(name)
+    th = lambda w: tpl.replace("{w}", str(w))
+    svg = name.lower().endswith(".svg")
+    # Commons only makes thumbnails smaller than the original; an SVG can be drawn at any width.
+    widths = [w for w in (1280, 1920, 3840) if svg or w < c["w"]]
+    size = size_text(c["bytes"], lang)
+    olabel = lb["svg"].format(size=size) if svg else lb["orig"].format(dims=f"{c['w']}{NB}×{NB}{c['h']}{NB}px", size=size)
+    vw = max(30, min(100, round(ratio * 40)))
+    px = round(ratio * 290)
+    srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (500, 960, 1280))
+    meta = "".join(f'<span class="meta">{m}</span>' for m in metas)
+    return (
+        f'<figure class="ph" style="--r:{ratio:.4f}" data-lic="{esc(license_name(c["lic"], lang))}" '
+        f'data-tpl="{esc(tpl)}" data-orig="{esc(orig)}" data-dl="{" ".join(map(str, widths))}" '
+        f'data-olabel="{esc(olabel)}"' + (' data-png=""' if svg else "") + ">"
+        f'<a class="img" href="{esc(wiki("File:" + name))}">'
+        f'<img src="{esc(th(500))}" srcset="{srcset}" sizes="(max-width: 700px) {vw}vw, {px}px" '
+        f'width="500" height="{round(500 / ratio)}" loading="lazy" decoding="async" alt="{esc(plain(c[lang]))}"></a>'
+        f'<figcaption><span class="cap">{rich(c[lang])}</span>{meta}</figcaption></figure>'
+    )
+
+
+def ranked_meta(r, lang):
+    p = T[lang]["photo"]
+    votes = (f'<a href="{esc(wiki(r["nom"]))}" title="{esc(p["votes_title"])}">'
+             f'{esc(p["votes"].format(s=r["s"]))}</a>')
+    out = [p["meta"].format(y=r["y"], votes=votes, o=r["o"], i=dec(r["idx"], lang))]
+    if r["file"] in POTY:
+        out.append(esc(p["poty"].format(y=POTY[r["file"]])))
+    return out
+
+
+def full_table(lang):
+    p = T[lang]["photo"]
+    head_row = "".join(
+        ('<th class="n" scope="col">' if i != 1 else '<th scope="col">') + esc(h) + "</th>"
+        for i, h in enumerate(p["cols"]))
+    rows = []
+    for i, r in enumerate(ROWS, 1):
+        name = r["file"]
+        note = ""
+        if name in POTY:
+            note = f' <span class="note">{esc(p["poty"].format(y=POTY[name]))}</span>'
+        rows.append(
+            f'<tr><td class="n">{i}</td>'
+            f'<td><a href="{esc(wiki("File:" + name))}">{esc(re.sub(r"[.](jpe?g|png|tiff?)$", "", name, flags=re.I))}</a>{note}</td>'
+            f'<td class="n"><a href="{esc(wiki(r["nom"]))}" title="{esc(p["votes_title"])}">{r["s"]}</a></td>'
+            f'<td class="n">{r["o"]}</td><td class="n">{r["y"]}</td><td class="n">{dec(r["idx"], lang)}</td></tr>')
+    return f'<table><thead><tr>{head_row}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+
+
+def med_table(lang):
+    cols = T[lang]["photo"]["med_cols"]
+    rows = "".join(f'<tr><td>{y}</td><td class="n">{MED[y]}</td><td class="n">{SAMPLE[y]}</td></tr>' for y in sorted(MED))
+    return (f'<table class="med"><thead><tr><th scope="col">{esc(cols[0])}</th><th class="n" scope="col">{esc(cols[1])}</th>'
+            f'<th class="n" scope="col">{esc(cols[2])}</th></tr></thead><tbody>{rows}</tbody></table>')
+
+
+def photo_page(lang):
+    p = T[lang]["photo"]
+    lb = p["lb"]
+    intro = "\n".join(f"<p>{x}</p>" for x in p["intro"])
+    finalists = "\n".join(figure(f, lang, [str(y)])
+                          for f, y in sorted(POTY.items(), key=lambda kv: kv[1]))
+    ranked = "\n".join(figure(r["file"], lang, ranked_meta(r, lang)) for r in TOP)
+    lead = "\n".join(f"<p>{esc(x.format(n=len(TOP)))}</p>" for x in p["top_lead"])
+    press = "\n".join(f"<li>{x}</li>" for x in p["press"])
+    timeline = "\n".join(f'<li><span class="y">{esc(y)}</span><div><p>{x}</p></div></li>' for y, x in p["timeline"])
+    return f"""{head(lang, "photo")}
+{topbar(lang, "photo")}
+<main class="wrap" id="main">
+<h1>{esc(p["h1"])}</h1>
+<div class="intro">
+{intro}
 </div>
-{stat_list(t["stats"])}
-<h3>{esc(t["photos_h"])}</h3>
-<p class="lead">{esc(t["photos_lead"].format(n=len(TOP)))}</p>
+
+<section>
+<h2>{esc(p["fin_h"])}</h2>
+<p>{p["fin_p"]}</p>
 <div class="jg">
-{cards}
+{finalists}
 </div>
-<details class="method"><summary>{esc(t["method_sum"])}</summary>
-{t["method"]}
-<ul class="med">{meds}</ul>
+</section>
+
+<section>
+<h2>{esc(p["top_h"])}</h2>
+{lead}
+<div class="jg">
+{ranked}
+</div>
+<details><summary>{esc(p["method_sum"])}</summary>
+<p>{p["method"]}</p>
+{med_table(lang)}
 </details>
-<details class="full"><summary>{esc(t["full_sum"].format(n=len(ROWS)))}</summary>
-<p class="lead">{esc(t["full_note"])}</p>
+<details><summary>{esc(p["full_sum"].format(n=len(ROWS)))}</summary>
+<p class="note">{esc(p["full_note"])}</p>
 <div class="tbl">{full_table(lang)}</div>
 </details>
-<p><a href="{esc(L["fp"])}">{esc(t["all_fp"])}</a></p>
-<h3 id="press">{esc(t["press_h"])}</h3>
-<p>{esc(t["exhibits"])}</p>
-<ul class="press">
+<p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>
+</section>
+
+<section>
+<h2>{esc(p["press_h"])}</h2>
+<p>{esc(p["exhibits"])}</p>
+<ul class="plain">
 {press}
 </ul>
 </section>
 
-<section id="timeline">
-<h2>{esc(t["timeline_h"])}</h2>
-<ol class="tl">
+<section>
+<h2>{esc(p["tl_h"])}</h2>
+<ol class="rows">
 {timeline}
 </ol>
 </section>
 
-<section id="contact">
-<h2>{esc(t["contact_h"])}</h2>
-<p>{t["contact"]}</p>
-<div class="linkgroups">{groups}</div>
+<section>
+<h2>{esc(p["links_h"])}</h2>
+<p>{p["links_p"]}</p>
+{link_list(p["links"])}
 </section>
 </main>
-<footer class="wrap foot"><p>{t["footer"]}</p></footer>
+<footer class="wrap foot"><p>{p["footer"]}</p></footer>
 
-<dialog id="lb" aria-label="{esc(lb["label"])}">
+<dialog id="lb" aria-label="{esc(lb["label"])}" data-lic="{esc(lb["lic"])}">
 <div class="box">
 <div class="bar"><button type="button" class="prev" aria-label="{esc(lb["prev"])}">&#8249;</button><button type="button" class="next" aria-label="{esc(lb["next"])}">&#8250;</button><button type="button" class="close" aria-label="{esc(lb["close"])}">&#10005;</button></div>
 <div class="stage"><img alt=""></div>
-<div class="cap"><div class="t"></div><div class="meta"></div><a class="go" href="{esc(L["fp"])}" data-lic="{esc(lb["lic"])}">{esc(lb["go"])}</a></div>
+<div class="cap"><div class="t"></div><div class="m"></div>
+<p class="dl"><span class="lbl">{esc(lb["dl"])}</span> <span class="links"></span></p>
+<p><a class="go" href="{esc(L["fp"])}">{esc(lb["go"])}</a></p></div>
 </div>
 </dialog>
 <script src="/assets/site.js" defer></script>
@@ -985,23 +1151,26 @@ def page(lang):
 """
 
 
+# ---------------------------------------------------------------- output
 def sitemap():
     urls = []
-    for lang, p in PAGES.items():
-        alts = "".join(
-            f'<xhtml:link rel="alternate" hreflang="{l}" href="{SITE + q}"/>' for l, q in PAGES.items())
-        urls.append(f"<url><loc>{SITE + p}</loc><lastmod>{DATA['computed']}</lastmod>{alts}</url>")
+    for kind in ("home", "photo"):
+        for lang in PAGES:
+            alts = "".join(
+                f'<xhtml:link rel="alternate" hreflang="{TAG[l]}" href="{SITE + PAGES[l][kind]}"/>' for l in PAGES)
+            urls.append(f"<url><loc>{SITE + PAGES[lang][kind]}</loc><lastmod>{DATA['computed']}</lastmod>{alts}</url>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
             'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(urls) + "\n</urlset>\n")
 
 
 def check(text, where):
-    """Visible text rules: no em or en dashes, no e-mail address, every in-page link has a target."""
-    body = re.sub(r"<[^>]+>", " ", text)
-    for bad in ("—", "–"):
+    """Visible text rules: no dashes or middle dots, no e-mail address, every in-page link has a target."""
+    body = re.sub(r"<script.*?</script>", " ", text, flags=re.S)
+    body = html.unescape(re.sub(r"<[^>]+>", " ", body))
+    for bad in ("—", "–", "·"):
         if bad in body:
-            raise SystemExit(f"{where}: dash {bad!r} in visible text")
+            raise SystemExit(f"{where}: {bad!r} in visible text")
     if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", re.sub(r"https?://\S+", "", body)):
         raise SystemExit(f"{where}: looks like an e-mail address")
     ids = set(re.findall(r'\bid="([^"]+)"', text))
@@ -1011,15 +1180,17 @@ def check(text, where):
 
 
 def main():
-    for lang, p in PAGES.items():
-        out = ROOT / p / "index.html"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        text = page(lang)
-        check(text, out.name if not p else p + "index.html")
-        out.write_text(text, encoding="utf-8")
-        print(f"wrote {out.relative_to(ROOT)} ({len(text.encode()):,} bytes)")
+    for lang in PAGES:
+        for kind, make in (("home", home_page), ("photo", photo_page)):
+            rel = PAGES[lang][kind] + "index.html"
+            text = make(lang)
+            check(text, rel)
+            out = ROOT / rel
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8")
+            print(f"wrote {rel} ({len(text.encode()):,} bytes)")
     (ROOT / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
-    print(f"{len(TOP)} photos in the gallery, {len(ROWS)} in the full list")
+    print(f"{len(POTY)} finalists, {len(TOP)} photos in the gallery, {len(ROWS)} in the full list")
 
 
 if __name__ == "__main__":
