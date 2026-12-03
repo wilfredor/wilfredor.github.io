@@ -1,0 +1,132 @@
+/* Photography page. Its look follows the Selected Works pages of Steve McCurry's website
+   (stevemccurry.com): the name on the left and a small upper-case menu on the right, a large
+   light title beside its text, and the photos large in two columns with a short caption
+   under each. The main page has its own stylesheet, site.css. */
+:root {
+  --bg: #ffffff;
+  --text: #111111;
+  --muted: #6b6b6b;
+  --line: #e6e6e6;
+  --ph: #f1f1f1;
+  --sans: "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover, a:focus { color: var(--muted); }
+p { margin: 0 0 12px; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 20; background: var(--bg); padding: 6px 10px; }
+.skip:focus { left: 8px; }
+
+/* name and menu */
+.masthead {
+  max-width: 1200px; margin: 0 auto; padding: 30px 40px 10px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 28px;
+}
+.who { font-size: 28px; font-weight: 300; letter-spacing: -.01em; text-decoration: none; margin-right: auto; }
+.who:hover { color: inherit; }
+.menu { display: flex; gap: 18px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.menu a { text-decoration: none; }
+.menu a[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
+
+/* a large title beside its text */
+.pp { max-width: 1200px; margin: 0 auto; padding: 0 40px 40px; }
+.lede { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 64px 0 44px; }
+.lede h1, .lede h2 { margin: 0; font-weight: 300; letter-spacing: -.02em; }
+.lede h1 { font-size: 76px; line-height: 1; }
+.lede h2 { font-size: 46px; line-height: 1.08; }
+.lede .txt { padding-top: 6px; }
+.lede .txt > :last-child { margin-bottom: 0; }
+
+/* photos in two columns */
+.mason { display: flex; gap: 30px; align-items: flex-start; }
+.mason .col { flex: 1 1 0; min-width: 0; }
+.ph { margin: 0 0 46px; }
+.ph .img { display: block; background: var(--ph); }
+.ph img { display: block; width: 100%; height: auto; }
+.ph figcaption { font-size: 13px; line-height: 1.45; margin-top: 10px; }
+.ph .meta { display: block; color: var(--muted); }
+.ph .meta a { color: inherit; }
+
+/* notes, press and dates */
+details { margin: 0 0 12px; }
+summary { cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+details > p { margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { font-weight: 600; position: sticky; top: 0; background: var(--bg); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.n { white-space: nowrap; overflow-wrap: normal; }
+table.med { width: auto; max-width: 100%; margin: 10px 0 14px; }
+.tbl { overflow: auto; max-height: 80vh; margin-top: 8px; }
+.note { color: var(--muted); }
+.press { list-style: none; padding: 0; margin: 16px 0 0; }
+.press li { margin: 0 0 12px; }
+.tl { list-style: none; padding: 0; margin: 0; }
+.tl li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 16px; padding: 0 0 10px; }
+.tl .y { color: var(--muted); }
+
+.pfoot {
+  max-width: 1200px; margin: 0 auto; padding: 24px 40px 48px;
+  font-size: 13px; color: var(--muted);
+}
+.pfoot ul {
+  list-style: none; padding: 20px 0 0; margin: 0 0 14px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: 6px 20px; text-transform: uppercase; letter-spacing: .06em; color: var(--text);
+}
+.pfoot ul a { text-decoration: none; }
+.pfoot p { max-width: 46rem; margin: 0; }
+
+/* lightbox */
+#lb {
+  border: 0; padding: 0; margin: 0; inset: 0; background: transparent; color: #eee;
+  width: 100vw; height: 100vh; height: 100dvh; max-width: 100vw; max-height: 100vh; max-height: 100dvh;
+}
+#lb::backdrop { background: rgba(12, 12, 12, .96); }
+#lb .box { display: flex; flex-direction: column; height: 100%; padding: 12px 14px 16px; }
+#lb .bar { display: flex; gap: 8px; justify-content: flex-end; }
+#lb button {
+  background: rgba(255, 255, 255, .12); color: #fff; border: 0; border-radius: 4px;
+  min-width: 44px; padding: 8px 14px; font: inherit; font-size: 1.05rem; cursor: pointer;
+}
+#lb button:hover, #lb button:focus-visible { background: rgba(255, 255, 255, .26); }
+#lb .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px 0; }
+#lb .stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+#lb .cap { max-width: 980px; margin: 0 auto; text-align: center; font-size: 14px; }
+#lb .cap .m { color: #b5b5b5; font-size: 13px; }
+#lb .cap p { margin: 6px 0 0; font-size: 13px; }
+#lb .dl .lbl { color: #b5b5b5; }
+#lb .dl a { margin: 0 6px; white-space: nowrap; }
+#lb a { color: #fff; }
+#lb a:hover, #lb a:focus { color: #b5b5b5; }
+
+@media (max-width: 760px) {
+  .masthead { padding: 18px 16px 4px; gap: 6px 18px; }
+  .who { font-size: 22px; width: 100%; }
+  .pp { padding: 0 16px 32px; }
+  .lede { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 36px 0 26px; }
+  .lede h1 { font-size: 46px; }
+  .lede h2 { font-size: 30px; }
+  .lede .txt { padding-top: 0; }
+  /* one column, back in the original order */
+  .mason { flex-direction: column; gap: 0; align-items: stretch; }
+  .mason .col { display: contents; }
+  .ph { order: var(--i); margin-bottom: 34px; }
+  .tl li { grid-template-columns: 6rem minmax(0, 1fr); gap: 10px; }
+  th, td { padding: 4px 5px; }
+  .pfoot { padding: 20px 16px 36px; }
+}
+
+@media print {
+  .masthead, .skip, #lb, details, .pfoot ul { display: none !important; }
+  .ph { break-inside: avoid; }
+}

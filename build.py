@@ -863,7 +863,7 @@ def head(lang, kind, extra=""):
 <meta name="twitter:card" content="{card}">
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://upload.wikimedia.org">
-{extra}<link rel="stylesheet" href="/assets/site.css">
+{extra}<link rel="stylesheet" href="/assets/{"photo" if kind == "photo" else "site"}.css">
 </head>
 <body>"""
 
@@ -1041,7 +1041,11 @@ def home_page(lang):
 
 
 # ---------------------------------------------------------------- photography page
-BOX = (240, 180)   # largest thumbnail in a row, px
+# The photography page takes its look from the Selected Works pages of Steve McCurry's
+# website (stevemccurry.com): the name on the left and a small upper-case menu on the right,
+# a large light title beside its text, and the photos large in two columns with a short
+# caption under each. A click on a photo opens it larger, with the download links.
+COL_W = 545   # width of one of the two photo columns on a wide screen, px
 
 
 def license_name(lic, lang):
@@ -1052,9 +1056,28 @@ def ratio(name):
     return CAP[name]["w"] / CAP[name]["h"]
 
 
-def photo_row(name, lang, metas, award=None):
-    """One photo: thumbnail on the left, caption, votes and download links on the right.
-    The data-* attributes feed the lightbox, which opens from the thumbnail."""
+def photo_header(lang):
+    t = T[lang]
+    names = {"es": "Español", "en": "English", "fr": "Français", "pt": "Português"}
+    pages = "".join(
+        f'<a href="/{PAGES[lang][k]}"' + (' aria-current="page"' if k == "photo" else "") + f">{esc(n)}</a>"
+        for k, n in zip(("home", "photo"), t["nav"]))
+    langs = "".join(
+        f'<a href="/{PAGES[l]["photo"]}" hreflang="{TAG[l]}" lang="{TAG[l]}" title="{names[l]}"'
+        + (' aria-current="true"' if l == lang else "") + f">{l.upper()}</a>"
+        for l in PAGES)
+    return (f'<a class="skip" href="#main">{esc(t["skip"])}</a>\n'
+            f'<header class="masthead"><a class="who" href="/{PAGES[lang]["photo"]}">Wilfredo Rodríguez</a>'
+            f'<nav class="menu" aria-label="{esc(t["nav_label"])}">{pages}</nav>'
+            f'<nav class="menu" aria-label="{esc(t["lang_label"])}">{langs}</nav></header>')
+
+
+def lede(title, body, tag="h2"):
+    return f'<section class="lede"><{tag}>{esc(title)}</{tag}><div class="txt">\n{body}\n</div></section>'
+
+
+def fig(name, lang, metas, i):
+    """One photo of a grid. The data-* attributes feed the lightbox and its download links."""
     c = CAP[name]
     lb = T[lang]["photo"]["lb"]
     r = ratio(name)
@@ -1065,26 +1088,30 @@ def photo_row(name, lang, metas, award=None):
     widths = [w for w in (1280, 1920, 3840) if svg or w < c["w"]]
     size = size_text(c["bytes"], lang)
     olabel = lb["svg"].format(size=size) if svg else lb["orig"].format(dims=f"{c['w']}{NB}×{NB}{c['h']}{NB}px", size=size)
-    tw, thh = (BOX[0], round(BOX[0] / r)) if r >= BOX[0] / BOX[1] else (round(BOX[1] * r), BOX[1])
-    srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (250, 500, 960))
-    page = esc(wiki("File:" + name))
-    meta = "".join(f'<div class="meta">{m}</div>' for m in metas)
-    if award:
-        meta += f'<div class="meta award">{esc(award)}</div>'
-    png = "PNG " if svg else ""
-    downloads = slashes([f'<a href="{esc(th(w))}?download">{png}{w}{NB}px</a>' for w in widths]
-                        + [f'<a href="{esc(orig)}?download">{esc(olabel)}</a>'])
+    srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (500, 960, 1280))
+    meta = "".join(f'<span class="meta">{m}</span>' for m in metas)
     return (
-        f'<article class="paper ph{" highlighted" if award else ""}" '
-        f'data-lic="{esc(license_name(c["lic"], lang))}" data-tpl="{esc(tpl)}" data-orig="{esc(orig)}" '
-        f'data-dl="{" ".join(map(str, widths))}" data-olabel="{esc(olabel)}"' + (' data-png=""' if svg else "") + ">"
-        f'<div class="paper-media"><a class="img" href="{page}">'
-        f'<img src="{esc(th(500))}" srcset="{srcset}" sizes="(max-width: 640px) 116px, {tw}px" '
-        f'width="{tw}" height="{thh}" loading="lazy" decoding="async" alt="{esc(plain(c[lang]))}"></a></div>'
-        f'<div class="paper-info"><a class="papertitle cap" href="{page}">{rich(c[lang])}</a>{meta}'
-        f'<div class="paper-links"><span class="lbl">{esc(lb["dl"])}</span> {downloads}</div></div>'
-        "</article>"
+        f'<figure class="ph" style="--i:{i}" data-i="{i}" data-lic="{esc(license_name(c["lic"], lang))}" '
+        f'data-tpl="{esc(tpl)}" data-orig="{esc(orig)}" data-dl="{" ".join(map(str, widths))}" '
+        f'data-olabel="{esc(olabel)}"' + (' data-png=""' if svg else "") + ">"
+        f'<a class="img" href="{esc(wiki("File:" + name))}">'
+        f'<img src="{esc(th(960))}" srcset="{srcset}" '
+        f'sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1200px) calc(50vw - 55px), {COL_W}px" '
+        f'width="960" height="{round(960 / r)}" loading="lazy" decoding="async" alt="{esc(plain(c[lang]))}"></a>'
+        f'<figcaption><span class="cap">{rich(c[lang])}</span>{meta}</figcaption></figure>'
     )
+
+
+def grid(items, lang):
+    """Two columns of photos. Each photo goes to the shorter column, so the columns end at
+    about the same height; narrow screens show one column in the original order (--i)."""
+    cols, height = [[], []], [0.0, 0.0]
+    for i, (name, metas) in enumerate(items):
+        k = 0 if height[0] <= height[1] else 1
+        cols[k].append(fig(name, lang, metas, i))
+        lines = -(-len(plain(CAP[name][lang])) // int(COL_W / 7)) + len(metas)   # about 7 px a character
+        height[k] += COL_W / ratio(name) + 10 + 19 * lines + 44
+    return '<div class="mason jg">' + "".join(f'<div class="col">\n' + "\n".join(c) + "\n</div>" for c in cols) + "</div>"
 
 
 def ranked_meta(r, lang):
@@ -1093,7 +1120,10 @@ def ranked_meta(r, lang):
     votes = (f'<a href="{esc(wiki(r["nom"]))}" title="{esc(p["votes_title"])}">'
              f'{esc(keep(p["votes"].format(s=r["s"])))}</a>')
     line = ", ".join(keep(x) for x in p["meta"].split(", "))
-    return [line.format(y=r["y"], votes=votes, o=r["o"], i=dec(r["idx"], lang))]
+    out = [line.format(y=r["y"], votes=votes, o=r["o"], i=dec(r["idx"], lang))]
+    if r["file"] in POTY:
+        out.append(esc(p["poty"].format(y=POTY[r["file"]])))
+    return out
 
 
 def full_table(lang):
@@ -1106,7 +1136,7 @@ def full_table(lang):
         name = r["file"]
         note = ""
         if name in POTY:
-            note = f' <span class="award">{esc(p["poty"].format(y=POTY[name]))}</span>'
+            note = f' <span class="note">{esc(p["poty"].format(y=POTY[name]))}</span>'
         out.append(
             f'<tr><td class="n">{i}</td>'
             f'<td><a href="{esc(wiki("File:" + name))}">{esc(re.sub(r"[.](jpe?g|png|tiff?)$", "", name, flags=re.I))}</a>{note}</td>'
@@ -1125,30 +1155,11 @@ def med_table(lang):
 def photo_page(lang):
     p = T[lang]["photo"]
     lb = p["lb"]
-    finalists = "\n".join(photo_row(f, lang, [esc(p["poty"].format(y=POTY[f]))]) for f in sorted(POTY, key=POTY.get))
-    ranked = "\n".join(
-        photo_row(r["file"], lang, ranked_meta(r, lang),
-                  p["poty"].format(y=POTY[r["file"]]) if r["file"] in POTY else None) for r in TOP)
+    intro = "\n".join(f"<p>{x}</p>" for x in p["intro"] + [p["links_p"]])
+    finalists = grid([(f, [esc(p["poty"].format(y=POTY[f]))]) for f in sorted(POTY, key=POTY.get)], lang)
+    ranked = grid([(r["file"], ranked_meta(r, lang)) for r in TOP], lang)
     lead = "\n".join(f"<p>{esc(x.format(n=len(TOP)))}</p>" for x in p["top_lead"])
-    hl = f'<p>{esc(p["hl"])}</p>\n' if any(r["file"] in POTY for r in TOP) else ""
-    press = "\n".join(f"<li>{x}</li>" for x in p["press"])
-    timeline = rows([row(esc(y), f'<p class="desc first">{x}</p>') for y, x in p["timeline"]], "tight")
-    return f"""{head(lang, "photo")}
-<main class="page" id="main">
-{topbar(lang, "photo")}
-{bio(lang, p["intro"] + [p["links_p"]], p["links"])}
-
-{section(p["fin_h"], f"<p>{p['fin_p']}</p>")}
-<section class="papers jg">
-{finalists}
-</section>
-
-{section(p["top_h"], lead + "\n" + hl)}
-<section class="papers jg">
-{ranked}
-</section>
-<div class="more">
-<details><summary>{esc(p["method_sum"])}</summary>
+    notes = f"""<details><summary>{esc(p["method_sum"])}</summary>
 <p>{p["method"]}</p>
 {med_table(lang)}
 </details>
@@ -1156,16 +1167,27 @@ def photo_page(lang):
 <p class="note">{esc(p["full_note"])}</p>
 <div class="tbl">{full_table(lang)}</div>
 </details>
-<p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>
-</div>
+<p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>"""
+    press = f'<p>{esc(p["exhibits"])}</p>\n<ul class="press">' + "".join(f"<li>{x}</li>" for x in p["press"]) + "</ul>"
+    timeline = '<ol class="tl">' + "".join(f'<li><span class="y">{esc(y)}</span><span>{x}</span></li>'
+                                           for y, x in p["timeline"]) + "</ol>"
+    links = "".join(f"<li>{a(k, esc(n))}</li>" for k, n in p["links"])
+    return f"""{head(lang, "photo")}
+{photo_header(lang)}
+<main class="pp" id="main">
+{lede(p["h1"], intro, "h1")}
 
-{section(p["press_h"], f"<p>{esc(p['exhibits'])}</p>" + chr(10) + f'<ul class="plain">{press}</ul>')}
+{lede(p["fin_h"], f"<p>{p['fin_p']}</p>")}
+{finalists}
 
-{section(p["tl_h"])}
-{timeline}
+{lede(p["top_h"], lead + "\n" + notes)}
+{ranked}
 
-{footer(lang, "photo")}
+{lede(p["press_h"], press)}
+
+{lede(p["tl_h"], timeline)}
 </main>
+<footer class="pfoot"><ul>{links}</ul><p>{p["footer"]}</p></footer>
 
 <dialog id="lb" aria-label="{esc(lb["label"])}" data-lic="{esc(lb["lic"])}">
 <div class="box">

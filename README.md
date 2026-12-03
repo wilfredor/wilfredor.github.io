@@ -15,18 +15,24 @@ contacto. Al imprimirla, o guardarla en PDF, sale como un currículum sin el men
 
 La página de fotografía tiene las cinco finalistas de la Imagen del Año, las fotos destacadas
 más votadas según su época, la lista completa, exposiciones, prensa y trayectoria. Cada foto
-tiene enlaces para descargarla en 1280, 1920 y 3840 px (solo los anchos menores que el
-original, porque Commons no hace miniaturas más grandes) y el archivo original con su tamaño
-y su peso. Al hacer clic en la miniatura se abre en grande.
+se abre en grande al hacer clic, con enlaces para descargarla en 1280, 1920 y 3840 px (solo
+los anchos menores que el original, porque Commons no hace miniaturas más grandes) y el
+archivo original con su tamaño y su peso.
 
 ## Diseño
 
-La maqueta sigue la del sitio de Jon Barron
-([jonbarron_website](https://github.com/jonbarron/jonbarron_website)), que su autor ofrece
-para que cualquiera la reutilice: columna centrada, nombre y presentación junto a una foto
-redonda, enlaces separados por barras y secciones hechas de filas con una imagen o las fechas
-a la izquierda y el texto a la derecha. Usa los mismos tamaños de letra y colores. No carga
-fuentes externas: Lato se usa solo si está instalada.
+- Página principal: sigue la del sitio de Jon Barron
+  ([jonbarron_website](https://github.com/jonbarron/jonbarron_website)), que su autor ofrece para
+  que cualquiera la reutilice: columna centrada, nombre y presentación junto a una foto redonda,
+  enlaces separados por barras y secciones hechas de filas con las fechas a la izquierda. Usa los
+  mismos tamaños de letra y colores, y no carga fuentes externas (Lato solo si está instalada).
+  Estilo en `assets/site.css`.
+- Página de fotografía: toma el aspecto de las páginas Selected Works del sitio de Steve McCurry
+  (stevemccurry.com): el nombre a la izquierda y un menú pequeño en mayúsculas a la derecha, un
+  título grande y fino junto a su texto, y las fotos grandes en dos columnas con un pie corto debajo.
+  Cada foto va a la columna más corta, así las dos terminan casi a la misma altura; en el móvil se ve
+  una sola columna en el orden original. Al hacer clic en una foto se abre en grande con los enlaces
+  de descarga. Estilo en `assets/photo.css`.
 
 ## Cómo se genera
 
@@ -45,7 +51,8 @@ parezca una dirección de correo o un enlace interno sin destino.
 - `data/photos.json`: mediana de votos a favor por año (con el tamaño de la muestra), las cinco
   finalistas de la Imagen del Año y, para cada foto que se muestra, su ancho, alto y peso en bytes,
   su licencia y los pies de foto en los cuatro idiomas.
-- `assets/site.css` y `assets/site.js`: estilo y visor de fotos con los enlaces de descarga.
+- `assets/site.css`, `assets/photo.css` y `assets/site.js`: estilos de las dos páginas y visor de
+  fotos con los enlaces de descarga.
 
 Las fotos se cargan directamente desde `upload.wikimedia.org`. Las direcciones se calculan como
 lo hace MediaWiki, con el MD5 del nombre del archivo (miniaturas de 500, 960, 1280, 1920 y

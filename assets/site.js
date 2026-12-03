@@ -51,6 +51,8 @@
 
   Array.prototype.forEach.call(document.querySelectorAll('.jg'), function (g) {
     var figs = Array.prototype.slice.call(g.querySelectorAll('.ph'));
+    // the two columns hold the photos out of order; data-i gives the original one
+    figs.sort(function (x, y) { return (+x.getAttribute('data-i') || 0) - (+y.getAttribute('data-i') || 0); });
     figs.forEach(function (f, n) {
       f.querySelector('.img').addEventListener('click', function (e) {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
