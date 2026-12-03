@@ -30,7 +30,7 @@ contacto. Al imprimirla, o guardarla en PDF, sale como un currículum sin el men
 
 La página de fotografía empieza con las nueve galerías, cada una con una foto y su nombre, que
 llevan a su propia página. Siguen las cinco finalistas de la Imagen del Año, la presentación,
-las exposiciones, la prensa y la trayectoria. Las galerías tienen 250 de mis imágenes destacadas
+las exposiciones, la prensa y la trayectoria. Las galerías tienen 251 de mis imágenes destacadas
 de Commons, cada una en una sola galería y las más fuertes primero; quedan fuera los dibujos, los
 mapas y la tabla periódica. Cada pie de foto dice qué es, dónde y en qué año se tomó; las
 pinturas no llevan año, porque se leería como el de la obra. Cada foto se abre en grande al
