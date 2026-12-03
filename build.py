@@ -134,7 +134,7 @@ if len(IN_GALLERIES) != len(set(IN_GALLERIES)) or set(POTY) | set(IN_GALLERIES) 
 if any(g["cover"] not in g["files"] for g in GALLERIES) or [g["key"] for g in GALLERIES] != list(GAL_SLUG["es"]):
     raise SystemExit("each gallery needs a cover from its own photos and an address in GAL_SLUG")
 
-N_FP, N_QI, N_VI = 246, 1823, 102
+N_FP, N_QI, N_VI = 257, 1823, 102
 # QICvote on Special:GadgetUsage (cache of 1 December 2026): 2,178 accounts have it on, 438 of them active.
 N_QICVOTE = 2000
 

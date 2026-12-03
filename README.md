@@ -88,6 +88,6 @@ las reproducciones de pinturas antiguas) y las demás tienen licencia CC BY-SA (
 - QICvote: según `Special:GadgetUsage` de Commons (caché del 1 de diciembre de 2026), 2178
   cuentas lo tienen activado y 438 de ellas estuvieron activas en los últimos 30 días. La página
   dice "más de 2000". El gadget lo creó Wilfredor el 21 de abril de 2018.
-- Imágenes destacadas (246), de calidad (1823) y valiosas (102): conteo del 2 de diciembre de 2026.
-  Las 246 son las de la categoría Featured pictures by User:Wilfredor, a la que enlaza la página.
-  Ese día había 256 imágenes destacadas mías en Commons; las otras diez no están en la categoría.
+- Imágenes destacadas (257): conteo del 3 de diciembre de 2026 en la categoría Featured pictures by
+  User:Wilfredor, a la que enlaza la página. Ese día se añadieron a la categoría las diez que faltaban,
+  así que están todas. De calidad (1823) y valiosas (102): conteo del 2 de diciembre de 2026.
