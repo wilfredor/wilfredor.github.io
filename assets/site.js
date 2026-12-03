@@ -13,7 +13,11 @@
   var group = [];
   var cur = 0;
 
-  function thumb(f, w) { return f.getAttribute('data-tpl').replace('{w}', w); }
+  // Commons makes no thumbnail as wide as the original or wider (data-w); then the original is used.
+  function thumb(f, w) {
+    var max = +f.getAttribute('data-w');
+    return max && w >= max ? f.getAttribute('data-orig') : f.getAttribute('data-tpl').replace('{w}', w);
+  }
 
   function viewWidth() {
     var px = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1);

@@ -9,16 +9,34 @@ en español, inglés, francés y portugués.
 | --- | --- | --- | --- | --- |
 | Desarrollo (principal) | `/` | `/en/` | `/fr/` | `/pt/` |
 | Fotografía | `/fotografia/` | `/en/photography/` | `/fr/photographie/` | `/pt/fotografia/` |
+| Galerías | `/fotografia/ciudades/` | `/en/photography/cities/` | `/fr/photographie/villes/` | `/pt/fotografia/cidades/` |
+
+Las nueve galerías están debajo de la página de fotografía de cada idioma:
+
+| Galería | Español | Inglés | Francés | Portugués |
+| --- | --- | --- | --- | --- |
+| Ciudades | `ciudades` | `cities` | `villes` | `cidades` |
+| De noche | `noche` | `night` | `nuit` | `noite` |
+| Interiores | `interiores` | `interiors` | `interieurs` | `interiores` |
+| Personas | `personas` | `people` | `personnes` | `pessoas` |
+| Naturaleza | `naturaleza` | `nature` | `nature` | `natureza` |
+| Paisajes | `paisajes` | `landscapes` | `paysages` | `paisagens` |
+| Esculturas | `esculturas` | `sculpture` | `sculptures` | `esculturas` |
+| Pinturas | `pinturas` | `paintings` | `peintures` | `pinturas` |
+| Objetos y comida | `objetos` | `objects` | `objets` | `objetos` |
 
 La página principal es la profesional: experiencia, tecnologías, formación, proyectos y
 contacto. Al imprimirla, o guardarla en PDF, sale como un currículum sin el menú.
 
-La página de fotografía empieza con las cinco finalistas de la Imagen del Año y sigue con
-cuatro series: ciudades y paisajes, interiores, naturaleza y personas. Cada pie de foto dice
-qué es, dónde y en qué año se tomó. Al final están la presentación, las exposiciones, la prensa
-y la trayectoria. Cada foto se abre en grande al hacer clic, con enlaces para descargarla en 1280, 1920 y 3840 px (solo
-los anchos menores que el original, porque Commons no hace miniaturas más grandes) y el
-archivo original con su tamaño y su peso.
+La página de fotografía empieza con las nueve galerías, cada una con una foto y su nombre, que
+llevan a su propia página. Siguen las cinco finalistas de la Imagen del Año, la presentación,
+las exposiciones, la prensa y la trayectoria. Las galerías tienen 250 de mis imágenes destacadas
+de Commons, cada una en una sola galería y las más fuertes primero; quedan fuera los dibujos, los
+mapas y la tabla periódica. Cada pie de foto dice qué es, dónde y en qué año se tomó; las
+pinturas no llevan año, porque se leería como el de la obra. Cada foto se abre en grande al
+hacer clic, con enlaces para descargarla en 1280, 1920 y 3840 px (solo los anchos menores que
+el original, porque Commons no hace miniaturas más grandes) y el archivo original con su tamaño
+y su peso. Las flechas del visor recorren las fotos de la misma galería.
 
 ## Diseño
 
@@ -33,9 +51,10 @@ archivo original con su tamaño y su peso.
   título grande y fino junto a su texto, y las fotos grandes en dos columnas con un pie corto debajo.
   Cada foto va a la columna más corta, así las dos terminan casi a la misma altura; en el móvil se ve
   una sola columna en el orden original. Al hacer clic en una foto se abre en grande con los enlaces
-  de descarga. Como en los sitios de Edward Burtynsky, Nadav Kander o Michael Kenna, las fotos van
-  en series, cada pie dice el lugar y el año, y la biografía, las exposiciones y la prensa van al
-  final. Estilo en `assets/photo.css`.
+  de descarga. Como en los sitios de Steve McCurry, Michael Kenna, Edward Burtynsky o Nadav Kander,
+  la página de fotografía empieza con las galerías (una foto recortada a 3:2 con el nombre debajo,
+  tres por fila) y cada galería tiene su propia página; cada pie dice el lugar y el año, y la
+  biografía, las exposiciones y la prensa van al final. Estilo en `assets/photo.css`.
 
 ## Cómo se genera
 
@@ -48,18 +67,21 @@ parezca una dirección de correo o un enlace interno sin destino.
 - `build.py`, diccionarios `T` y `EXTRA`: todos los textos en los cuatro idiomas, separados en `home` y `photo`.
 - `build.py`, `JOB_TECH`, `SCRIPTS`, `PROJECTS` y `OLD`: lo que no cambia entre idiomas en la
   parte de desarrollo.
-- `data/photos.json`: las cinco finalistas de la Imagen del Año, las series de la página de
-  fotografía con sus fotos en orden y, para cada foto, su ancho, alto y peso en bytes, su licencia,
-  el año en que se tomó (según la página del archivo en Commons) y los pies de foto en los cuatro
-  idiomas.
-- `assets/site.css`, `assets/photo.css` y `assets/site.js`: estilos de las dos páginas y visor de
-  fotos con los enlaces de descarga.
+- `data/photos.json`: las cinco finalistas de la Imagen del Año, las galerías (su clave, la foto
+  de su tarjeta y sus fotos en orden) y, para cada foto, su ancho, alto y peso en bytes, su
+  licencia, el año en que se tomó (según la página del archivo en Commons o, si esa fecha es la de
+  la obra fotografiada, según los datos EXIF) y los pies de foto en los cuatro idiomas. El script
+  se niega a escribir las páginas si una foto no tiene pies o año, si está en dos galerías o si
+  sobra o falta alguna. Las direcciones de las galerías están en `GAL_SLUG`, en `build.py`.
+- `assets/site.css`, `assets/photo.css` y `assets/site.js`: estilos de la página principal y de
+  las de fotografía, y visor de fotos con los enlaces de descarga.
 
 Las fotos se cargan directamente desde `upload.wikimedia.org`. Las direcciones se calculan como
 lo hace MediaWiki, con el MD5 del nombre del archivo (miniaturas de 500, 960, 1280, 1920 y
 3840 px; las de un SVG son PNG). Los enlaces de descarga llevan `?download`, que hace que los
-servidores de Wikimedia envíen el archivo como adjunto. La mayoría de las fotos están en dominio
-público (CC0) y algunas tienen licencia CC BY-SA 4.0.
+servidores de Wikimedia envíen el archivo como adjunto. Si el visor pide un ancho que el original
+no alcanza, usa el original (`data-w`). La mayoría de las fotos están en dominio público (CC0, y
+las reproducciones de pinturas antiguas) y las demás tienen licencia CC BY-SA (4.0, 3.0 o 2.0).
 
 ## Cifras
 
@@ -67,3 +89,5 @@ público (CC0) y algunas tienen licencia CC BY-SA 4.0.
   cuentas lo tienen activado y 438 de ellas estuvieron activas en los últimos 30 días. La página
   dice "más de 2000". El gadget lo creó Wilfredor el 21 de abril de 2018.
 - Imágenes destacadas (246), de calidad (1823) y valiosas (102): conteo del 2 de diciembre de 2026.
+  Las 246 son las de la categoría Featured pictures by User:Wilfredor, a la que enlaza la página.
+  Ese día había 256 imágenes destacadas mías en Commons; las otras diez no están en la categoría.

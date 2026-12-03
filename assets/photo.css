@@ -1,7 +1,8 @@
 /* Photography page. Its look follows the Selected Works pages of Steve McCurry's website
    (stevemccurry.com): the name on the left and a small upper-case menu on the right, a large
    light title beside its text, and the photos large in two columns with a short caption
-   under each. The photos come in series, as on the sites of other photographers.
+   under each. As on the sites of other photographers, the photography page opens with the
+   galleries, each one a picture and its name, and each gallery has its own page.
    The main page has its own stylesheet, site.css. */
 :root {
   --bg: #ffffff;
@@ -43,7 +44,7 @@ p { margin: 0 0 12px; }
 .pp { max-width: 1200px; margin: 0 auto; padding: 0 40px 40px; }
 .lede { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 64px 0 44px; }
 .lede h1, .lede h2 { margin: 0; font-weight: 300; letter-spacing: -.02em; }
-.lede h1 { font-size: 76px; line-height: 1; }
+.lede h1 { font-size: clamp(46px, 7vw, 76px); line-height: 1; }   /* long words such as Photographie fit half the width */
 .lede h2 { font-size: 46px; line-height: 1.08; }
 .lede .txt { padding-top: 6px; }
 .lede .txt > :last-child { margin-bottom: 0; }
@@ -58,10 +59,19 @@ p { margin: 0 0 12px; }
 .ph .meta { display: block; color: var(--muted); }
 .ph .meta a { color: inherit; }
 
-/* the series listed under the introduction */
+/* the galleries on the photography page, each one a picture cut to 3:2 and its name */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 30px; padding-bottom: 20px; }
+.card { display: block; text-decoration: none; }
+.card .cimg { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--ph); }
+.card img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .2s; }
+.card:hover img, .card:focus-visible img { opacity: .82; }
+.card .cname { display: block; margin-top: 12px; font-size: 22px; font-weight: 300; line-height: 1.2; letter-spacing: -.01em; }
+
+/* the names of the galleries, on each gallery page */
 .series { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
 .series a { text-decoration: none; }
-.series a:hover, .series a:focus { color: inherit; text-decoration: underline; text-underline-offset: 6px; }
+.series a:hover, .series a:focus, .series a[aria-current] { color: inherit; text-decoration: underline; text-underline-offset: 6px; }
+.series.end { margin: 0; padding: 4px 0 8px; }
 
 /* press and dates */
 .press { list-style: none; padding: 0; margin: 16px 0 0; }
@@ -104,6 +114,10 @@ p { margin: 0 0 12px; }
 #lb a { color: #fff; }
 #lb a:hover, #lb a:focus { color: #b5b5b5; }
 
+@media (max-width: 900px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 760px) {
   .masthead { padding: 18px 16px 4px; gap: 6px 18px; }
   .who { font-size: 22px; width: 100%; }
@@ -118,6 +132,11 @@ p { margin: 0 0 12px; }
   .ph { order: var(--i); margin-bottom: 34px; }
   .tl li { grid-template-columns: 6rem minmax(0, 1fr); gap: 10px; }
   .pfoot { padding: 20px 16px 36px; }
+}
+
+@media (max-width: 560px) {
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .card .cname { font-size: 20px; margin-top: 10px; }
 }
 
 @media print {

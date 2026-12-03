@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Build the static pages of wilfredor.github.io in Spanish, English, French and Portuguese.
 
-Each language has two pages: the main page, about my work as a developer, and the
-photography page.
+Each language has the main page, about my work as a developer, the photography page,
+with the galleries, the Picture of the Year finalists and my biography, and one page
+for each gallery.
 
 Data:
-  data/photos.json    the Picture of the Year finalists, the series of the photography
-                      page, and the size, license, year and captions of each photo shown
+  data/photos.json    the Picture of the Year finalists, the galleries (their photos in
+                      order and the photo on each gallery's card), and the size, license,
+                      year and captions of each photo shown
   The development part lives in this file: JOB_TECH, SCRIPTS, PROJECTS and OLD hold
   what is the same in every language, T holds the texts.
 
 Run:  python3 build.py
-Writes index.html, fotografia/index.html, en/index.html, en/photography/index.html,
-fr/index.html, fr/photographie/index.html, pt/index.html, pt/fotografia/index.html
-and sitemap.xml.
+Writes index.html, fotografia/index.html and fotografia/<gallery>/index.html, the same
+under en/ (photography/), fr/ (photographie/) and pt/ (fotografia/), and sitemap.xml.
 """
 import hashlib
 import html
@@ -35,6 +36,17 @@ PAGES = {
     "en": {"home": "en/", "photo": "en/photography/"},
     "fr": {"home": "fr/", "photo": "fr/photographie/"},
     "pt": {"home": "pt/", "photo": "pt/fotografia/"},
+}
+# Address of each gallery page, under the photography page of each language.
+GAL_SLUG = {
+    "es": {"cities": "ciudades", "night": "noche", "interiors": "interiores", "people": "personas", "nature": "naturaleza",
+           "landscapes": "paisajes", "sculpture": "esculturas", "paintings": "pinturas", "objects": "objetos"},
+    "en": {"cities": "cities", "night": "night", "interiors": "interiors", "people": "people", "nature": "nature",
+           "landscapes": "landscapes", "sculpture": "sculpture", "paintings": "paintings", "objects": "objects"},
+    "fr": {"cities": "villes", "night": "nuit", "interiors": "interieurs", "people": "personnes", "nature": "nature",
+           "landscapes": "paysages", "sculpture": "sculptures", "paintings": "peintures", "objects": "objets"},
+    "pt": {"cities": "cidades", "night": "noite", "interiors": "interiores", "people": "pessoas", "nature": "natureza",
+           "landscapes": "paisagens", "sculpture": "esculturas", "paintings": "pinturas", "objects": "objetos"},
 }
 LOCALE = {"es": "es_ES", "en": "en_US", "fr": "fr_CA", "pt": "pt_BR"}
 TAG = {"es": "es", "en": "en", "fr": "fr", "pt": "pt-BR"}   # html lang and hreflang
@@ -108,16 +120,19 @@ def asset(name):
 DATA = json.loads((ROOT / "data/photos.json").read_text(encoding="utf-8"))
 POTY = DATA["poty"]
 CAP = DATA["captions"]
-# The photography page shows the finalists first and then one series per subject.
-# Each photo appears once, and each one needs its captions and the year it was taken
-# (null when a year would be misread, as for the detail of a painting).
-SERIES = DATA["series"]
-SHOWN = list(POTY) + [f for x in SERIES for f in x["files"]]
-missing = [f for f in SHOWN if f not in CAP or "year" not in CAP[f]]
+# The galleries hold my featured pictures by subject, the strongest first. A photo is in
+# one gallery only; a finalist is also shown on the photography page. Each photo needs its
+# captions and the year it was taken (null when a year would be read as the date of the
+# work shown, as for the paintings).
+GALLERIES = DATA["galleries"]
+IN_GALLERIES = [f for g in GALLERIES for f in g["files"]]
+missing = [f for f in list(POTY) + IN_GALLERIES if f not in CAP or "year" not in CAP[f]]
 if missing:
     raise SystemExit("missing captions or year: " + "; ".join(missing))
-if len(SHOWN) != len(set(SHOWN)) or set(SHOWN) != set(CAP):
-    raise SystemExit("each photo with captions must appear exactly once on the photography page")
+if len(IN_GALLERIES) != len(set(IN_GALLERIES)) or set(POTY) | set(IN_GALLERIES) != set(CAP):
+    raise SystemExit("each photo with captions must be a finalist or in exactly one gallery")
+if any(g["cover"] not in g["files"] for g in GALLERIES) or [g["key"] for g in GALLERIES] != list(GAL_SLUG["es"]):
+    raise SystemExit("each gallery needs a cover from its own photos and an address in GAL_SLUG")
 
 N_FP, N_QI, N_VI = 246, 1823, 102
 # QICvote on Special:GadgetUsage (cache of 1 December 2026): 2,178 accounts have it on, 438 of them active.
@@ -307,7 +322,7 @@ T = {
         },
         "photo": {
             "title": "Fotografía de Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) en Wikimedia Commons, con sus cinco finalistas de la Imagen del Año y series de ciudades, interiores, naturaleza y personas.",
+            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) en Wikimedia Commons, en nueve galerías por tema, con sus cinco finalistas de la Imagen del Año.",
             "h1": "Fotografía",
             "intro": [
                 "Tomo fotos para Wikimedia Commons desde 2006 con el usuario Wilfredor. Entre 2015 y 2019 la cuenta se llamó The Photographer. La mayoría de mis fotos están en dominio público, así que cualquiera puede usarlas sin pedirme permiso.",
@@ -316,14 +331,20 @@ T = {
             "fin_h": "Finalistas de la Imagen del Año",
             "fin_p": a("poty", "Cinco de mis imágenes") + " llegaron a la final del concurso Imagen del Año de Wikimedia Commons.",
             "view": "Al hacer clic en una foto se ve en grande, con enlaces para descargarla en varios tamaños o en su resolución original.",
-            "series_label": "Series",
-            "poty_short": "Imagen del Año",
+            "gal_p": "Las galerías muestran, por tema, fotos que la comunidad de Commons eligió como imágenes destacadas.",
+            "gal_label": "Galerías",
+            "gal_title": "{g}, fotografía de Wilfredo Rodríguez (Wilfredor)",
             "about_h": "Sobre mí",
-            "series": {
-                "cities": ("Ciudades y paisajes", "Quebec, São Paulo, Río de Janeiro, Maricá y Maracaibo."),
-                "interiors": ("Interiores", "Iglesias, museos, una posada y una casa antigua en Quebec, São Paulo, Recife, el Vaticano y la isla de Margarita."),
-                "nature": ("Naturaleza", "Animales y plantas de Venezuela, Brasil y Quebec."),
-                "people": ("Personas", "Bailarines del Ballet Teresa Carreño en Caracas y gente de Maracaibo y la isla de Margarita."),
+            "galleries": {
+                "cities": ("Ciudades", "Calles, edificios y vistas de Quebec, Montreal, São Paulo, Río de Janeiro, Recife, Maracaibo y Caracas, y el castillo de Neuschwanstein en Baviera."),
+                "night": ("De noche", "La hora azul y la noche en Quebec, São Paulo, Maracaibo, Hong Kong, Budapest, París e Innsbruck."),
+                "interiors": ("Interiores", "Iglesias de Quebec, Montreal, Río de Janeiro, Recife, São Paulo, Maracaibo, Roma y el Vaticano, palacios de Múnich e Innsbruck, y casas, restaurantes y museos."),
+                "people": ("Personas", "Vendedores, pescadores, músicos y bailarines de Maracaibo, Caracas, la isla de Margarita, São Paulo, Recife y Quebec."),
+                "nature": ("Naturaleza", "Animales y plantas de Venezuela, Brasil, Quebec y Austria."),
+                "landscapes": ("Paisajes", "Costas de la isla de Margarita y del estado de Río de Janeiro, y ríos, cascadas, campos e inviernos de Quebec."),
+                "sculpture": ("Esculturas", "Esculturas de Roma, el Vaticano y el Louvre, y de calles, parques, iglesias y un cementerio de Quebec, Montreal, São Paulo y Maracaibo."),
+                "paintings": ("Pinturas", "Pinturas, grabados y murales de museos y calles de São Paulo, Caracas, Quebec y París. Varios son escenas del Brasil del siglo XIX de Jean-Baptiste Debret y Johann Moritz Rugendas."),
+                "objects": ("Objetos y comida", "Puestos de los mercados de São Paulo, máscaras y piezas de museo, y objetos de todos los días."),
             },
             "poty": "Finalista de la Imagen del Año {y}",
             "all_fp": "Todas mis imágenes destacadas en Wikimedia Commons",
@@ -351,7 +372,7 @@ T = {
             "links": [("user", "Wikimedia Commons"), ("creator", "Página de autor en Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
                       ("facebook", "Facebook"), ("blog", "Blog De serrer les dents (2009 a 2013)")],
-            "footer": "Las fotos están alojadas en Wikimedia Commons. La mayoría están en dominio público (CC0) y algunas tienen licencia CC BY-SA 4.0. Cada foto enlaza a su página en Commons, donde figura su licencia. " + a("site_code", "El código de este sitio está en GitHub") + ".",
+            "footer": "Las fotos están alojadas en Wikimedia Commons. La mayoría están en dominio público y las demás tienen una licencia CC BY-SA. Cada foto enlaza a su página en Commons, donde figura su licencia. " + a("site_code", "El código de este sitio está en GitHub") + ".",
             "lb": {"label": "Foto ampliada", "prev": "Anterior", "next": "Siguiente", "close": "Cerrar",
                    "go": "Ver en Commons", "lic": "Licencia", "dl": "Descargar",
                    "orig": "Original ({dims}, {size})", "svg": "SVG original ({size})"},
@@ -448,7 +469,7 @@ T = {
         },
         "photo": {
             "title": "Photography by Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Photos by Wilfredo Rodríguez (Wilfredor) on Wikimedia Commons, with five Picture of the Year finalists and series of cities, interiors, nature and people.",
+            "desc": "Photos by Wilfredo Rodríguez (Wilfredor) on Wikimedia Commons, in nine galleries by subject, with five Picture of the Year finalists.",
             "h1": "Photography",
             "intro": [
                 "I have taken photos for Wikimedia Commons since 2006 as Wilfredor. From 2015 to 2019 the account was called The Photographer. Most of my photos are in the public domain, so anyone can use them without asking me.",
@@ -457,14 +478,20 @@ T = {
             "fin_h": "Picture of the Year finalists",
             "fin_p": a("poty", "Five of my images") + " reached the final of the Wikimedia Commons Picture of the Year contest.",
             "view": "Click a photo to see it larger, with links to download it in several sizes or at full resolution.",
-            "series_label": "Series",
-            "poty_short": "Picture of the Year",
+            "gal_p": "The galleries show, by subject, photos that the Commons community chose as featured pictures.",
+            "gal_label": "Galleries",
+            "gal_title": "{g}, photography by Wilfredo Rodríguez (Wilfredor)",
             "about_h": "About me",
-            "series": {
-                "cities": ("Cities and landscapes", "Quebec City, São Paulo, Rio de Janeiro, Maricá and Maracaibo."),
-                "interiors": ("Interiors", "Churches, museums, an inn and an old house in Quebec, São Paulo, Recife, the Vatican and Margarita Island."),
-                "nature": ("Nature", "Animals and plants in Venezuela, Brazil and Quebec."),
-                "people": ("People", "Dancers of the Ballet Teresa Carreño in Caracas, and people in Maracaibo and on Margarita Island."),
+            "galleries": {
+                "cities": ("Cities", "Streets, buildings and views of Quebec City, Montreal, São Paulo, Rio de Janeiro, Recife, Maracaibo and Caracas, and Neuschwanstein Castle in Bavaria."),
+                "night": ("Night", "Blue hour and night in Quebec City, São Paulo, Maracaibo, Hong Kong, Budapest, Paris and Innsbruck."),
+                "interiors": ("Interiors", "Churches in Quebec, Montreal, Rio de Janeiro, Recife, São Paulo, Maracaibo, Rome and the Vatican, palaces in Munich and Innsbruck, and houses, restaurants and museums."),
+                "people": ("People", "Vendors, fishermen, musicians and dancers in Maracaibo, Caracas, Margarita Island, São Paulo, Recife and Quebec City."),
+                "nature": ("Nature", "Animals and plants in Venezuela, Brazil, Quebec and Austria."),
+                "landscapes": ("Landscapes", "Coasts of Margarita Island and Rio de Janeiro State, and rivers, waterfalls, fields and winters in Quebec."),
+                "sculpture": ("Sculpture", "Sculptures in Rome, the Vatican and the Louvre, and in streets, parks, churches and a cemetery in Quebec City, Montreal, São Paulo and Maracaibo."),
+                "paintings": ("Paintings", "Paintings, prints and murals from museums and streets of São Paulo, Caracas, Quebec City and Paris. Several are scenes of 19th-century Brazil by Jean-Baptiste Debret and Johann Moritz Rugendas."),
+                "objects": ("Objects and food", "Market stalls in São Paulo, masks and museum pieces, and everyday objects."),
             },
             "poty": "Picture of the Year finalist {y}",
             "all_fp": "All my featured pictures on Wikimedia Commons",
@@ -492,7 +519,7 @@ T = {
             "links": [("user", "Wikimedia Commons"), ("creator", "Creator page on Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
                       ("facebook", "Facebook"), ("blog", "Blog De serrer les dents (2009 to 2013)")],
-            "footer": "The photos are hosted on Wikimedia Commons. Most are in the public domain (CC0) and some are licensed CC BY-SA 4.0. Each photo links to its Commons page, which shows its license. " + a("site_code", "The code of this site is on GitHub") + ".",
+            "footer": "The photos are hosted on Wikimedia Commons. Most are in the public domain and the rest have a CC BY-SA license. Each photo links to its Commons page, which shows its license. " + a("site_code", "The code of this site is on GitHub") + ".",
             "lb": {"label": "Enlarged photo", "prev": "Previous", "next": "Next", "close": "Close",
                    "go": "View on Commons", "lic": "License", "dl": "Download",
                    "orig": "Original ({dims}, {size})", "svg": "Original SVG ({size})"},
@@ -589,7 +616,7 @@ T = {
         },
         "photo": {
             "title": "Photographie de Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Photos de Wilfredo Rodríguez (Wilfredor) sur Wikimedia Commons, avec ses cinq finalistes de l'Image de l'année et des séries sur les villes, les intérieurs, la nature et les personnes.",
+            "desc": "Photos de Wilfredo Rodríguez (Wilfredor) sur Wikimedia Commons, en neuf galeries par thème, avec ses cinq finalistes de l'Image de l'année.",
             "h1": "Photographie",
             "intro": [
                 "Je prends des photos pour Wikimedia Commons depuis 2006 sous le nom Wilfredor. De 2015 à 2019, le compte s'appelait The Photographer. La plupart de mes photos sont dans le domaine public, donc tout le monde peut les utiliser sans me demander la permission.",
@@ -598,14 +625,20 @@ T = {
             "fin_h": "Finalistes de l'Image de l'année",
             "fin_p": a("poty", "Cinq de mes images") + " ont été finalistes du concours Image de l'année de Wikimedia Commons.",
             "view": "Cliquez sur une photo pour l'agrandir. Des liens permettent de la télécharger en plusieurs tailles ou en pleine résolution.",
-            "series_label": "Séries",
-            "poty_short": "Image de l'année",
+            "gal_p": "Les galeries présentent, par thème, des photos que la communauté de Commons a choisies comme images remarquables.",
+            "gal_label": "Galeries",
+            "gal_title": "{g}, photographie de Wilfredo Rodríguez (Wilfredor)",
             "about_h": "À propos",
-            "series": {
-                "cities": ("Villes et paysages", "Québec, São Paulo, Rio de Janeiro, Maricá et Maracaibo."),
-                "interiors": ("Intérieurs", "Églises, musées, une auberge et une vieille maison au Québec, à São Paulo, à Recife, au Vatican et sur l'île de Margarita."),
-                "nature": ("Nature", "Animaux et plantes du Venezuela, du Brésil et du Québec."),
-                "people": ("Personnes", "Danseurs du Ballet Teresa Carreño à Caracas, et gens de Maracaibo et de l'île de Margarita."),
+            "galleries": {
+                "cities": ("Villes", "Rues, immeubles et vues de Québec, Montréal, São Paulo, Rio de Janeiro, Recife, Maracaibo et Caracas, et le château de Neuschwanstein en Bavière."),
+                "night": ("La nuit", "L'heure bleue et la nuit à Québec, São Paulo, Maracaibo, Hong Kong, Budapest, Paris et Innsbruck."),
+                "interiors": ("Intérieurs", "Églises du Québec, de Montréal, de Rio de Janeiro, de Recife, de São Paulo, de Maracaibo, de Rome et du Vatican, palais de Munich et d'Innsbruck, et maisons, restaurants et musées."),
+                "people": ("Personnes", "Vendeurs, pêcheurs, musiciens et danseurs de Maracaibo, de Caracas, de l'île de Margarita, de São Paulo, de Recife et de Québec."),
+                "nature": ("Nature", "Animaux et plantes du Venezuela, du Brésil, du Québec et d'Autriche."),
+                "landscapes": ("Paysages", "Côtes de l'île de Margarita et de l'État de Rio de Janeiro, et rivières, chutes, champs et hivers du Québec."),
+                "sculpture": ("Sculptures", "Sculptures de Rome, du Vatican et du Louvre, et de rues, de parcs, d'églises et d'un cimetière de Québec, de Montréal, de São Paulo et de Maracaibo."),
+                "paintings": ("Peintures", "Peintures, gravures et peintures murales de musées et de rues de São Paulo, de Caracas, de Québec et de Paris. Plusieurs sont des scènes du Brésil du XIXe siècle de Jean-Baptiste Debret et de Johann Moritz Rugendas."),
+                "objects": ("Objets et nourriture", "Étals des marchés de São Paulo, masques et pièces de musée, et objets de tous les jours."),
             },
             "poty": "Finaliste de l'Image de l'année {y}",
             "all_fp": "Toutes mes images remarquables sur Wikimedia Commons",
@@ -633,7 +666,7 @@ T = {
             "links": [("user", "Wikimedia Commons"), ("creator", "Page Creator sur Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
                       ("facebook", "Facebook"), ("blog", "Blogue De serrer les dents (2009 à 2013)")],
-            "footer": "Les photos sont hébergées sur Wikimedia Commons. La plupart sont dans le domaine public (CC0) et certaines sont sous licence CC BY-SA 4.0. Chaque photo renvoie à sa page sur Commons, qui indique sa licence. " + a("site_code", "Le code de ce site est sur GitHub") + ".",
+            "footer": "Les photos sont hébergées sur Wikimedia Commons. La plupart sont dans le domaine public et les autres sont sous une licence CC BY-SA. Chaque photo renvoie à sa page sur Commons, qui indique sa licence. " + a("site_code", "Le code de ce site est sur GitHub") + ".",
             "lb": {"label": "Photo agrandie", "prev": "Précédente", "next": "Suivante", "close": "Fermer",
                    "go": "Voir sur Commons", "lic": "Licence", "dl": "Télécharger",
                    "orig": "Original ({dims}, {size})", "svg": "SVG original ({size})"},
@@ -730,7 +763,7 @@ T = {
         },
         "photo": {
             "title": "Fotografia de Wilfredo Rodríguez (Wilfredor)",
-            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) no Wikimedia Commons, com as cinco finalistas da Imagem do Ano e séries de cidades, interiores, natureza e pessoas.",
+            "desc": "Fotos de Wilfredo Rodríguez (Wilfredor) no Wikimedia Commons, em nove galerias por tema, com as cinco finalistas da Imagem do Ano.",
             "h1": "Fotografia",
             "intro": [
                 "Tiro fotos para o Wikimedia Commons desde 2006 com o usuário Wilfredor. Entre 2015 e 2019 a conta se chamou The Photographer. A maioria das minhas fotos está em domínio público, então qualquer pessoa pode usá-las sem me pedir permissão.",
@@ -739,14 +772,20 @@ T = {
             "fin_h": "Finalistas da Imagem do Ano",
             "fin_p": a("poty", "Cinco das minhas imagens") + " chegaram à final do concurso Imagem do Ano do Wikimedia Commons.",
             "view": "Ao clicar em uma foto, ela abre em tamanho grande, com links para baixá-la em vários tamanhos ou na resolução original.",
-            "series_label": "Séries",
-            "poty_short": "Imagem do Ano",
+            "gal_p": "As galerias mostram, por tema, fotos que a comunidade do Commons escolheu como imagens destacadas.",
+            "gal_label": "Galerias",
+            "gal_title": "{g}, fotografia de Wilfredo Rodríguez (Wilfredor)",
             "about_h": "Sobre mim",
-            "series": {
-                "cities": ("Cidades e paisagens", "Quebec, São Paulo, Rio de Janeiro, Maricá e Maracaibo."),
-                "interiors": ("Interiores", "Igrejas, museus, uma pousada e uma casa antiga no Quebec, em São Paulo, em Recife, no Vaticano e na ilha de Margarita."),
-                "nature": ("Natureza", "Animais e plantas da Venezuela, do Brasil e do Quebec."),
-                "people": ("Pessoas", "Bailarinos do Ballet Teresa Carreño em Caracas e pessoas de Maracaibo e da ilha de Margarita."),
+            "galleries": {
+                "cities": ("Cidades", "Ruas, prédios e vistas de Quebec, Montreal, São Paulo, Rio de Janeiro, Recife, Maracaibo e Caracas, e o castelo de Neuschwanstein na Baviera."),
+                "night": ("À noite", "A hora azul e a noite em Quebec, São Paulo, Maracaibo, Hong Kong, Budapeste, Paris e Innsbruck."),
+                "interiors": ("Interiores", "Igrejas do Quebec, de Montreal, do Rio de Janeiro, do Recife, de São Paulo, de Maracaibo, de Roma e do Vaticano, palácios de Munique e Innsbruck, e casas, restaurantes e museus."),
+                "people": ("Pessoas", "Vendedores, pescadores, músicos e bailarinos de Maracaibo, de Caracas, da ilha de Margarita, de São Paulo, do Recife e de Quebec."),
+                "nature": ("Natureza", "Animais e plantas da Venezuela, do Brasil, do Quebec e da Áustria."),
+                "landscapes": ("Paisagens", "Costas da ilha de Margarita e do estado do Rio de Janeiro, e rios, cachoeiras, campos e invernos do Quebec."),
+                "sculpture": ("Esculturas", "Esculturas de Roma, do Vaticano e do Louvre, e de ruas, parques, igrejas e um cemitério de Quebec, Montreal, São Paulo e Maracaibo."),
+                "paintings": ("Pinturas", "Pinturas, gravuras e murais de museus e ruas de São Paulo, Caracas, Quebec e Paris. Vários são cenas do Brasil do século XIX de Jean-Baptiste Debret e Johann Moritz Rugendas."),
+                "objects": ("Objetos e comida", "Bancas dos mercados de São Paulo, máscaras e peças de museu, e objetos do dia a dia."),
             },
             "poty": "Finalista da Imagem do Ano {y}",
             "all_fp": "Todas as minhas imagens destacadas no Wikimedia Commons",
@@ -774,7 +813,7 @@ T = {
             "links": [("user", "Wikimedia Commons"), ("creator", "Página de autor no Commons"), ("wikidata", "Wikidata"),
                       ("flickr", "Flickr"), ("500px", "500px"), ("youtube", "YouTube"), ("instagram", "Instagram"),
                       ("facebook", "Facebook"), ("blog", "Blog De serrer les dents (2009 a 2013)")],
-            "footer": "As fotos estão hospedadas no Wikimedia Commons. A maioria está em domínio público (CC0) e algumas têm licença CC BY-SA 4.0. Cada foto leva à sua página no Commons, onde aparece a licença. " + a("site_code", "O código deste site está no GitHub") + ".",
+            "footer": "As fotos estão hospedadas no Wikimedia Commons. A maioria está em domínio público e as demais têm uma licença CC BY-SA. Cada foto leva à sua página no Commons, onde aparece a licença. " + a("site_code", "O código deste site está no GitHub") + ".",
             "lb": {"label": "Foto ampliada", "prev": "Anterior", "next": "Próxima", "close": "Fechar",
                    "go": "Ver no Commons", "lic": "Licença", "dl": "Baixar",
                    "orig": "Original ({dims}, {size})", "svg": "SVG original ({size})"},
@@ -809,26 +848,36 @@ FAVICON = ("data:image/svg+xml," + quote(
 # which its author offers for anyone to reuse: a centered column, the name and the
 # presentation next to a round photo, links separated by slashes, and sections made of rows
 # with a picture or the dates on the left and the text on the right.
-def head(lang, kind, extra=""):
+def path(lang, kind, gal=None):
+    """Address of a page from the root of the site; gal is the key of a gallery page."""
+    return PAGES[lang][kind] + (GAL_SLUG[lang][gal] + "/" if gal else "")
+
+
+def head(lang, kind, gal=None, extra=""):
     t = T[lang][kind]
-    url = SITE + PAGES[lang][kind]
-    alt = "\n".join(f'<link rel="alternate" hreflang="{TAG[l]}" href="{SITE + PAGES[l][kind]}">' for l in PAGES)
+    title, desc = t["title"], t["desc"]
     image, card = (OG_IMAGE, "summary_large_image") if kind == "photo" else (PORTRAIT, "summary")
+    if gal:
+        name, desc = t["galleries"][gal]
+        title = t["gal_title"].format(g=name)
+        image = preview(gallery(gal)["cover"])
+    url = SITE + path(lang, kind, gal)
+    alt = "\n".join(f'<link rel="alternate" hreflang="{TAG[l]}" href="{SITE + path(l, kind, gal)}">' for l in PAGES)
     return f"""<!DOCTYPE html>
 <html lang="{TAG[lang]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>{esc(t["title"])}</title>
+<title>{esc(title)}</title>
 <meta name="author" content="Wilfredo Rodríguez">
-<meta name="description" content="{esc(t["desc"])}">
+<meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
 {alt}
-<link rel="alternate" hreflang="x-default" href="{SITE + PAGES["es"][kind]}">
+<link rel="alternate" hreflang="x-default" href="{SITE + path("es", kind, gal)}">
 <meta property="og:type" content="{"profile" if kind == "home" else "website"}">
-<meta property="og:title" content="{esc(t["title"])}">
-<meta property="og:description" content="{esc(t["desc"])}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{esc(image)}">
 <meta property="og:locale" content="{LOCALE[lang]}">
@@ -982,7 +1031,7 @@ def home_page(lang):
     rel_me = "".join(f'<link rel="me" href="{esc(u)}">\n' for u in SAME_AS[1:])
     extra = ('<link rel="preconnect" href="https://commons.wikimedia.org">\n' + rel_me
              + f'<script type="application/ld+json">\n{jsonld(lang)}\n</script>\n')
-    return f"""{head(lang, "home", extra)}
+    return f"""{head(lang, "home", extra=extra)}
 <main class="page" id="main">
 {topbar(lang, "home")}
 {bio(lang, t["intro"] + [t["contact"]], t["contact_links"])}
@@ -1012,15 +1061,18 @@ def home_page(lang):
 """
 
 
-# ---------------------------------------------------------------- photography page
-# The photography page takes its look from the Selected Works pages of Steve McCurry's
+# ---------------------------------------------------------------- photography pages
+# The photography pages take their look from the Selected Works pages of Steve McCurry's
 # website (stevemccurry.com): the name on the left and a small upper-case menu on the right,
 # a large light title beside its text, and the photos large in two columns with a short
-# caption under each. As on the sites of other photographers (Edward Burtynsky, Nadav
-# Kander, Michael Kenna), the photos come in series, each caption gives the subject, the
-# place and the year, and the biography, exhibitions and press come at the end.
+# caption under each. As on the sites of other photographers (McCurry, Michael Kenna,
+# Edward Burtynsky, Nadav Kander), the photography page opens with the galleries, each one a
+# picture and a name that lead to its own page, and the biography, exhibitions and press
+# come at the end. Each caption gives the subject, the place and the year.
 # A click on a photo opens it larger, with the download links.
-COL_W = 545   # width of one of the two photo columns on a wide screen, px
+COL_W = 545    # width of one of the two photo columns on a wide screen, px
+CARD_W = 354   # width of a gallery card on a wide screen, px
+NAMES = {"es": "Español", "en": "English", "fr": "Français", "pt": "Português"}
 
 
 def license_name(lic, lang):
@@ -1031,14 +1083,31 @@ def ratio(name):
     return CAP[name]["w"] / CAP[name]["h"]
 
 
-def photo_header(lang):
+def gallery(key):
+    return next(g for g in GALLERIES if g["key"] == key)
+
+
+def sizes(name):
+    """The original, a thumbnail maker, and a test of the widths Commons can make for this
+    file: only smaller than the original, except an SVG, which can be drawn at any width."""
+    orig, tpl = media(name)
+    fits = lambda w: name.lower().endswith(".svg") or w < CAP[name]["w"]
+    return orig, (lambda w: tpl.replace("{w}", str(w)) if fits(w) else orig), fits
+
+
+def preview(name):
+    """The picture shown when a gallery page is shared."""
+    return sizes(name)[1](1280)
+
+
+def photo_header(lang, gal=None):
     t = T[lang]
-    names = {"es": "Español", "en": "English", "fr": "Français", "pt": "Português"}
+    here = ' aria-current="page"' if gal is None else ' aria-current="true"'
     pages = "".join(
-        f'<a href="/{PAGES[lang][k]}"' + (' aria-current="page"' if k == "photo" else "") + f">{esc(n)}</a>"
+        f'<a href="/{PAGES[lang][k]}"' + (here if k == "photo" else "") + f">{esc(n)}</a>"
         for k, n in zip(("home", "photo"), t["nav"]))
     langs = "".join(
-        f'<a href="/{PAGES[l]["photo"]}" hreflang="{TAG[l]}" lang="{TAG[l]}" title="{names[l]}"'
+        f'<a href="/{path(l, "photo", gal)}" hreflang="{TAG[l]}" lang="{TAG[l]}" title="{NAMES[l]}"'
         + (' aria-current="true"' if l == lang else "") + f">{l.upper()}</a>"
         for l in PAGES)
     return (f'<a class="skip" href="#main">{esc(t["skip"])}</a>\n'
@@ -1057,19 +1126,17 @@ def fig(name, lang, metas, i):
     c = CAP[name]
     lb = T[lang]["photo"]["lb"]
     r = ratio(name)
-    orig, tpl = media(name)
-    th = lambda w: tpl.replace("{w}", str(w))
+    orig, th, fits = sizes(name)
     svg = name.lower().endswith(".svg")
-    # Commons only makes thumbnails smaller than the original; an SVG can be drawn at any width.
-    widths = [w for w in (1280, 1920, 3840) if svg or w < c["w"]]
+    widths = [w for w in (1280, 1920, 3840) if fits(w)]
     size = size_text(c["bytes"], lang)
     olabel = lb["svg"].format(size=size) if svg else lb["orig"].format(dims=f"{c['w']}{NB}×{NB}{c['h']}{NB}px", size=size)
-    srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (500, 960, 1280))
+    srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (500, 960, 1280) if fits(w)) or f"{esc(orig)} {c['w']}w"
     meta = "".join(f'<span class="meta">{m}</span>' for m in metas)
     return (
         f'<figure class="ph" style="--i:{i}" data-i="{i}" data-lic="{esc(license_name(c["lic"], lang))}" '
-        f'data-tpl="{esc(tpl)}" data-orig="{esc(orig)}" data-dl="{" ".join(map(str, widths))}" '
-        f'data-olabel="{esc(olabel)}"' + (' data-png=""' if svg else "") + ">"
+        f'data-tpl="{esc(media(name)[1])}" data-orig="{esc(orig)}" data-dl="{" ".join(map(str, widths))}" '
+        f'data-olabel="{esc(olabel)}"' + (' data-png=""' if svg else f' data-w="{c["w"]}"') + ">"
         f'<a class="img" href="{esc(wiki("File:" + name))}">'
         f'<img src="{esc(th(960))}" srcset="{srcset}" '
         f'sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1200px) calc(50vw - 55px), {COL_W}px" '
@@ -1090,47 +1157,39 @@ def grid(items, lang):
     return '<div class="mason jg">' + "".join(f'<div class="col">\n' + "\n".join(c) + "\n</div>" for c in cols) + "</div>"
 
 
-def series_nav(lang):
+def cards(lang):
+    """The galleries, each one a picture cut to 3:2 with the name under it, three to a row."""
     p = T[lang]["photo"]
-    items = ([("poty", p["poty_short"])] + [(x["key"], p["series"][x["key"]][0]) for x in SERIES]
-             + [("about", p["about_h"])])
-    return (f'<nav class="series" aria-label="{esc(p["series_label"])}">'
-            + "".join(f'<a href="#{k}">{esc(n)}</a>' for k, n in items) + "</nav>")
+    out = []
+    for g in GALLERIES:
+        orig, th, fits = sizes(g["cover"])
+        srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (500, 960) if fits(w))
+        out.append(
+            f'<a class="card" href="/{path(lang, "photo", g["key"])}">'
+            f'<span class="cimg"><img src="{esc(th(500))}" srcset="{srcset}" '
+            f'sizes="(max-width: 560px) calc(100vw - 32px), (max-width: 900px) 50vw, {CARD_W}px" '
+            f'width="960" height="640" loading="lazy" decoding="async" alt=""></span>'
+            f'<span class="cname">{esc(p["galleries"][g["key"]][0])}</span></a>')
+    return f'<nav class="cards" aria-label="{esc(p["gal_label"])}">\n' + "\n".join(out) + "\n</nav>"
 
 
-def photo_page(lang):
+def gallery_list(lang, current, end=False):
+    """The names of all the galleries; the one shown is marked."""
+    p = T[lang]["photo"]
+    links = "".join(
+        f'<a href="/{path(lang, "photo", g["key"])}"' + (' aria-current="page"' if g["key"] == current else "")
+        + f'>{esc(p["galleries"][g["key"]][0])}</a>' for g in GALLERIES)
+    if end:
+        return f'<div class="series end">{links}</div>'
+    return f'<nav class="series" aria-label="{esc(p["gal_label"])}">{links}</nav>'
+
+
+def photo_end(lang):
+    """Footer links, the lightbox and the script, shared by all the photography pages."""
     p = T[lang]["photo"]
     lb = p["lb"]
-    intro = f'<p>{p["intro"][0]}</p>\n<p>{esc(p["view"])}</p>\n{series_nav(lang)}'
-    finalists = grid([(f, [esc(p["poty"].format(y=POTY[f]))]) for f in sorted(POTY, key=POTY.get)], lang)
-    year = lambda f: [str(CAP[f]["year"])] if CAP[f]["year"] else []
-    series = "\n\n".join(
-        lede(p["series"][x["key"]][0], f'<p>{esc(p["series"][x["key"]][1])}</p>', anchor=x["key"])
-        + "\n" + grid([(f, year(f)) for f in x["files"]], lang)
-        for x in SERIES)
-    about = ("\n".join(f"<p>{x}</p>" for x in p["intro"][1:] + [p["links_p"]])
-             + f'\n<p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>')
-    press = f'<p>{esc(p["exhibits"])}</p>\n<ul class="press">' + "".join(f"<li>{x}</li>" for x in p["press"]) + "</ul>"
-    timeline = '<ol class="tl">' + "".join(f'<li><span class="y">{esc(y)}</span><span>{x}</span></li>'
-                                           for y, x in p["timeline"]) + "</ol>"
     links = "".join(f"<li>{a(k, esc(n))}</li>" for k, n in p["links"])
-    return f"""{head(lang, "photo")}
-{photo_header(lang)}
-<main class="pp" id="main">
-{lede(p["h1"], intro, "h1")}
-
-{lede(p["fin_h"], f"<p>{p['fin_p']}</p>", anchor="poty")}
-{finalists}
-
-{series}
-
-{lede(p["about_h"], about, anchor="about")}
-
-{lede(p["press_h"], press)}
-
-{lede(p["tl_h"], timeline)}
-</main>
-<footer class="pfoot"><ul>{links}</ul><p>{p["footer"]}</p></footer>
+    return f"""<footer class="pfoot"><ul>{links}</ul><p>{p["footer"]}</p></footer>
 
 <dialog id="lb" aria-label="{esc(lb["label"])}" data-lic="{esc(lb["lic"])}">
 <div class="box">
@@ -1147,14 +1206,61 @@ def photo_page(lang):
 """
 
 
+def photo_page(lang):
+    p = T[lang]["photo"]
+    intro = f'<p>{p["intro"][0]}</p>\n<p>{esc(p["gal_p"])}</p>'
+    finalists = grid([(f, [esc(p["poty"].format(y=POTY[f]))]) for f in sorted(POTY, key=POTY.get)], lang)
+    about = ("\n".join(f"<p>{x}</p>" for x in p["intro"][1:] + [p["links_p"]])
+             + f'\n<p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>')
+    press = f'<p>{esc(p["exhibits"])}</p>\n<ul class="press">' + "".join(f"<li>{x}</li>" for x in p["press"]) + "</ul>"
+    timeline = '<ol class="tl">' + "".join(f'<li><span class="y">{esc(y)}</span><span>{x}</span></li>'
+                                           for y, x in p["timeline"]) + "</ol>"
+    return f"""{head(lang, "photo")}
+{photo_header(lang)}
+<main class="pp" id="main">
+{lede(p["h1"], intro, "h1")}
+{cards(lang)}
+
+{lede(p["fin_h"], f"<p>{p['fin_p']}</p>" + chr(10) + f"<p>{esc(p['view'])}</p>", anchor="poty")}
+{finalists}
+
+{lede(p["about_h"], about, anchor="about")}
+
+{lede(p["press_h"], press)}
+
+{lede(p["tl_h"], timeline)}
+</main>
+{photo_end(lang)}"""
+
+
+def gallery_page(lang, key):
+    p = T[lang]["photo"]
+    name, text = p["galleries"][key]
+    # the year it was taken, and for a finalist the year of its Picture of the Year contest
+    metas = lambda f: ([str(CAP[f]["year"])] if CAP[f]["year"] else []) + (
+        [esc(p["poty"].format(y=POTY[f]))] if f in POTY else [])
+    body = f"<p>{esc(text)}</p>\n<p>{esc(p['view'])}</p>\n{gallery_list(lang, key)}"
+    return f"""{head(lang, "photo", key)}
+{photo_header(lang, key)}
+<main class="pp" id="main">
+{lede(name, body, "h1")}
+{grid([(f, metas(f)) for f in gallery(key)["files"]], lang)}
+{gallery_list(lang, key, end=True)}
+</main>
+{photo_end(lang)}"""
+
+
 # ---------------------------------------------------------------- output
+PAGE_LIST = [("home", None), ("photo", None)] + [("photo", g["key"]) for g in GALLERIES]
+
+
 def sitemap():
     urls = []
-    for kind in ("home", "photo"):
+    for kind, gal in PAGE_LIST:
         for lang in PAGES:
             alts = "".join(
-                f'<xhtml:link rel="alternate" hreflang="{TAG[l]}" href="{SITE + PAGES[l][kind]}"/>' for l in PAGES)
-            urls.append(f"<url><loc>{SITE + PAGES[lang][kind]}</loc><lastmod>{DATA['computed']}</lastmod>{alts}</url>")
+                f'<xhtml:link rel="alternate" hreflang="{TAG[l]}" href="{SITE + path(l, kind, gal)}"/>' for l in PAGES)
+            urls.append(f"<url><loc>{SITE + path(lang, kind, gal)}</loc><lastmod>{DATA['computed']}</lastmod>{alts}</url>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
             'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(urls) + "\n</urlset>\n")
@@ -1176,17 +1282,18 @@ def check(text, where):
 
 
 def main():
+    make = {"home": home_page, "photo": photo_page}
     for lang in PAGES:
-        for kind, make in (("home", home_page), ("photo", photo_page)):
-            rel = PAGES[lang][kind] + "index.html"
-            text = make(lang)
+        for kind, gal in PAGE_LIST:
+            rel = path(lang, kind, gal) + "index.html"
+            text = gallery_page(lang, gal) if gal else make[kind](lang)
             check(text, rel)
             out = ROOT / rel
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text, encoding="utf-8")
             print(f"wrote {rel} ({len(text.encode()):,} bytes)")
     (ROOT / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
-    print(f"{len(POTY)} finalists and {len(SHOWN) - len(POTY)} photos in {len(SERIES)} series")
+    print(f"{len(POTY)} finalists and {len(IN_GALLERIES)} photos in {len(GALLERIES)} galleries")
 
 
 if __name__ == "__main__":
