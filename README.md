@@ -1,23 +1,32 @@
 # wilfredor.github.io
 
 Página personal de Wilfredo Rodríguez (Wilfredor), desarrollador de software y fotógrafo,
-en español, inglés y francés.
+en español, inglés, francés y portugués.
 
 ## Páginas
 
-| Página | Español | Inglés | Francés |
-| --- | --- | --- | --- |
-| Desarrollo (principal) | `/` | `/en/` | `/fr/` |
-| Fotografía | `/fotografia/` | `/en/photography/` | `/fr/photographie/` |
+| Página | Español | Inglés | Francés | Portugués |
+| --- | --- | --- | --- | --- |
+| Desarrollo (principal) | `/` | `/en/` | `/fr/` | `/pt/` |
+| Fotografía | `/fotografia/` | `/en/photography/` | `/fr/photographie/` | `/pt/fotografia/` |
 
 La página principal es la profesional: experiencia, tecnologías, formación, proyectos y
 contacto. Al imprimirla, o guardarla en PDF, sale como un currículum sin el menú.
 
 La página de fotografía tiene las cinco finalistas de la Imagen del Año, las fotos destacadas
-más votadas según su época, la lista completa, exposiciones, prensa y trayectoria. Al hacer
-clic en una foto se abre en grande, con enlaces para descargarla en 1280, 1920 y 3840 px
-(solo los anchos menores que el original, porque Commons no hace miniaturas más grandes)
-y el archivo original con su tamaño y su peso.
+más votadas según su época, la lista completa, exposiciones, prensa y trayectoria. Cada foto
+tiene enlaces para descargarla en 1280, 1920 y 3840 px (solo los anchos menores que el
+original, porque Commons no hace miniaturas más grandes) y el archivo original con su tamaño
+y su peso. Al hacer clic en la miniatura se abre en grande.
+
+## Diseño
+
+La maqueta sigue la del sitio de Jon Barron
+([jonbarron_website](https://github.com/jonbarron/jonbarron_website)), que su autor ofrece
+para que cualquiera la reutilice: columna centrada, nombre y presentación junto a una foto
+redonda, enlaces separados por barras y secciones hechas de filas con una imagen o las fechas
+a la izquierda y el texto a la derecha. Usa los mismos tamaños de letra y colores. No carga
+fuentes externas: Lato se usa solo si está instalada.
 
 ## Cómo se genera
 
@@ -27,7 +36,7 @@ No hay que editar a mano los `index.html` ni `sitemap.xml`. Se cambian los texto
 escribir las páginas si el texto visible tiene rayas (— o –), puntos medios (·), algo que
 parezca una dirección de correo o un enlace interno sin destino.
 
-- `build.py`, diccionario `T`: todos los textos en los tres idiomas, separados en `home` y `photo`.
+- `build.py`, diccionarios `T` y `EXTRA`: todos los textos en los cuatro idiomas, separados en `home` y `photo`.
 - `build.py`, `JOB_TECH`, `SCRIPTS`, `PROJECTS` y `OLD`: lo que no cambia entre idiomas en la
   parte de desarrollo.
 - `data/fp_votes.tsv`: todas las fotos destacadas (sin las 5 ilustraciones SVG), en orden de índice,
@@ -35,7 +44,7 @@ parezca una dirección de correo o un enlace interno sin destino.
   archivo cambió de nombre o fue parte de un conjunto.
 - `data/photos.json`: mediana de votos a favor por año (con el tamaño de la muestra), las cinco
   finalistas de la Imagen del Año y, para cada foto que se muestra, su ancho, alto y peso en bytes,
-  su licencia y los pies de foto en los tres idiomas.
+  su licencia y los pies de foto en los cuatro idiomas.
 - `assets/site.css` y `assets/site.js`: estilo y visor de fotos con los enlaces de descarga.
 
 Las fotos se cargan directamente desde `upload.wikimedia.org`. Las direcciones se calculan como

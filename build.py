@@ -166,6 +166,7 @@ L = {
     "testvoc": SITE + "testvocacion/",
     "testvoc_code": GH + "testvocacion",
     "site_code": GH + "wilfredor.github.io",
+    "barron": "https://github.com/jonbarron/jonbarron_website",
     "ramq": "https://www.ramq.gouv.qc.ca/",
     "qic_es": wiki("Help:Gadget-QICvote/es"),
     "qic_en": wiki("Help:Gadget-QICvote"),
@@ -285,9 +286,9 @@ T = {
             "range": "{a} a {b}",
             "contrib_h": "Contribuciones a otros proyectos",
             "contrib": [
-                a("kiwix", "Kiwix") + ", el lector de Wikipedia sin conexión, en 2007. Traduje la interfaz, programé parte del instalador y con Emmanuel Engelhart lo instalamos en cientos de centros de información de Venezuela.",
-                a("fpcbot", "FPCBot") + ", el bot que cuenta los votos de las candidaturas a imagen destacada, en 2026. " + a("fpcbot_pr", "Corregí un error") + " que lo detenía cuando una candidatura redirigía a una sección.",
-                a("v2c", "video2commons") + ", que convierte y sube videos a Commons, en 2026. " + a("v2c_pr", "Propuse una API") + " para que otras herramientas, como mi script de subida por lotes, le puedan enviar videos. La propuesta está en revisión.",
+                a("kiwix", "Kiwix") + ", el lector de Wikipedia sin conexión. Traduje la interfaz, programé parte del instalador y con Emmanuel Engelhart lo instalamos en cientos de centros de información de Venezuela.",
+                a("fpcbot", "FPCBot") + ", el bot que cuenta los votos de las candidaturas a imagen destacada. " + a("fpcbot_pr", "Corregí un error") + " que lo detenía cuando una candidatura redirigía a una sección.",
+                a("v2c", "video2commons") + ", que convierte y sube videos a Commons. " + a("v2c_pr", "Propuse una API") + " para que otras herramientas, como mi script de subida por lotes, le puedan enviar videos. La propuesta está en revisión.",
             ],
             "old_h": "Proyectos anteriores",
             "old": {
@@ -431,9 +432,9 @@ T = {
             "range": "{a} to {b}",
             "contrib_h": "Contributions to other projects",
             "contrib": [
-                a("kiwix", "Kiwix") + ", the offline Wikipedia reader, in 2007. I translated the interface, wrote part of the installer and, with Emmanuel Engelhart, installed it in hundreds of information centres in Venezuela.",
-                a("fpcbot", "FPCBot") + ", the bot that counts the votes on featured picture nominations, in 2026. " + a("fpcbot_pr", "I fixed a bug") + " that stopped it when a nomination redirected to a section.",
-                a("v2c", "video2commons") + ", which converts and uploads videos to Commons, in 2026. " + a("v2c_pr", "I proposed an API") + " so that other tools, like my batch uploader, can send it videos. The proposal is under review.",
+                a("kiwix", "Kiwix") + ", the offline Wikipedia reader. I translated the interface, wrote part of the installer and, with Emmanuel Engelhart, installed it in hundreds of information centres in Venezuela.",
+                a("fpcbot", "FPCBot") + ", the bot that counts the votes on featured picture nominations. " + a("fpcbot_pr", "I fixed a bug") + " that stopped it when a nomination redirected to a section.",
+                a("v2c", "video2commons") + ", which converts and uploads videos to Commons. " + a("v2c_pr", "I proposed an API") + " so that other tools, like my batch uploader, can send it videos. The proposal is under review.",
             ],
             "old_h": "Earlier projects",
             "old": {
@@ -577,9 +578,9 @@ T = {
             "range": "{a} à {b}",
             "contrib_h": "Contributions à d'autres projets",
             "contrib": [
-                a("kiwix", "Kiwix") + ", le lecteur de Wikipédia hors ligne, en 2007. J'ai traduit l'interface, écrit une partie du programme d'installation et, avec Emmanuel Engelhart, nous l'avons installé dans des centaines de centres d'information au Venezuela.",
-                a("fpcbot", "FPCBot") + ", le robot qui compte les votes des candidatures aux images remarquables, en 2026. " + a("fpcbot_pr", "J'ai corrigé une erreur") + " qui l'arrêtait quand une candidature redirigeait vers une section.",
-                a("v2c", "video2commons") + ", qui convertit et téléverse des vidéos sur Commons, en 2026. " + a("v2c_pr", "J'ai proposé une API") + " pour que d'autres outils, comme mon téléverseur par lots, puissent lui envoyer des vidéos. La proposition est à l'étude.",
+                a("kiwix", "Kiwix") + ", le lecteur de Wikipédia hors ligne. J'ai traduit l'interface, écrit une partie du programme d'installation et, avec Emmanuel Engelhart, nous l'avons installé dans des centaines de centres d'information au Venezuela.",
+                a("fpcbot", "FPCBot") + ", le robot qui compte les votes des candidatures aux images remarquables. " + a("fpcbot_pr", "J'ai corrigé une erreur") + " qui l'arrêtait quand une candidature redirigeait vers une section.",
+                a("v2c", "video2commons") + ", qui convertit et téléverse des vidéos sur Commons. " + a("v2c_pr", "J'ai proposé une API") + " pour que d'autres outils, comme mon téléverseur par lots, puissent lui envoyer des vidéos. La proposition est à l'étude.",
             ],
             "old_h": "Projets antérieurs",
             "old": {
@@ -723,9 +724,9 @@ T = {
             "range": "{a} a {b}",
             "contrib_h": "Contribuições a outros projetos",
             "contrib": [
-                a("kiwix", "Kiwix") + ", o leitor da Wikipédia sem conexão, em 2007. Traduzi a interface, programei parte do instalador e, com Emmanuel Engelhart, o instalamos em centenas de centros de informação na Venezuela.",
-                a("fpcbot", "FPCBot") + ", o robô que conta os votos das candidaturas a imagem destacada, em 2026. " + a("fpcbot_pr", "Corrigi um erro") + " que o parava quando uma candidatura redirecionava para uma seção.",
-                a("v2c", "video2commons") + ", que converte e envia vídeos para o Commons, em 2026. " + a("v2c_pr", "Propus uma API") + " para que outras ferramentas, como o meu script de envio em lote, possam mandar vídeos para ele. A proposta está em revisão.",
+                a("kiwix", "Kiwix") + ", o leitor da Wikipédia sem conexão. Traduzi a interface, programei parte do instalador e, com Emmanuel Engelhart, o instalamos em centenas de centros de informação na Venezuela.",
+                a("fpcbot", "FPCBot") + ", o robô que conta os votos das candidaturas a imagem destacada. " + a("fpcbot_pr", "Corrigi um erro") + " que o parava quando uma candidatura redirecionava para uma seção.",
+                a("v2c", "video2commons") + ", que converte e envia vídeos para o Commons. " + a("v2c_pr", "Propus uma API") + " para que outras ferramentas, como o meu script de envio em lote, possam mandar vídeos para ele. A proposta está em revisão.",
             ],
             "old_h": "Projetos anteriores",
             "old": {
@@ -803,6 +804,27 @@ T = {
         },
     },
 }
+
+# Texts added with the layout based on Jon Barron's website.
+EXTRA = {
+    "es": {"credit": "Diseño basado en el " + a("barron", "sitio de Jon Barron") + ".",
+           "home": {"scripts_t": "Scripts de usuario para Commons"},
+           "photo": {"hl": "Las que también fueron finalistas de la Imagen del Año están resaltadas."}},
+    "en": {"credit": "Layout based on " + a("barron", "Jon Barron's website") + ".",
+           "home": {"scripts_t": "User scripts for Commons"},
+           "photo": {"hl": "Those that were also Picture of the Year finalists are highlighted."}},
+    "fr": {"credit": "Mise en page inspirée du " + a("barron", "site de Jon Barron") + ".",
+           "home": {"scripts_t": "Scripts utilisateur pour Commons"},
+           "photo": {"hl": "Celles qui ont aussi été finalistes de l'Image de l'année sont surlignées."}},
+    "pt": {"credit": "Layout baseado no " + a("barron", "site de Jon Barron") + ".",
+           "home": {"scripts_t": "Scripts de usuário para o Commons"},
+           "photo": {"hl": "As que também foram finalistas da Imagem do Ano estão realçadas."}},
+}
+for _lang, _x in EXTRA.items():
+    T[_lang]["credit"] = _x["credit"]
+    T[_lang]["home"].update(_x["home"])
+    T[_lang]["photo"].update(_x["photo"])
+
 FAVICON = ("data:image/svg+xml," + quote(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
     '<circle cx="32" cy="32" r="30" fill="#1f1f1f"/>'
@@ -811,6 +833,10 @@ FAVICON = ("data:image/svg+xml," + quote(
 
 
 # ---------------------------------------------------------------- shared parts
+# The layout follows Jon Barron's website (https://github.com/jonbarron/jonbarron_website),
+# which its author offers for anyone to reuse: a centered column, the name and the
+# presentation next to a round photo, links separated by slashes, and sections made of rows
+# with a picture or the dates on the left and the text on the right.
 def head(lang, kind, extra=""):
     t = T[lang][kind]
     url = SITE + PAGES[lang][kind]
@@ -821,7 +847,9 @@ def head(lang, kind, extra=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>{esc(t["title"])}</title>
+<meta name="author" content="Wilfredo Rodríguez">
 <meta name="description" content="{esc(t["desc"])}">
 <link rel="canonical" href="{url}">
 {alt}
@@ -833,8 +861,6 @@ def head(lang, kind, extra=""):
 <meta property="og:image" content="{esc(image)}">
 <meta property="og:locale" content="{LOCALE[lang]}">
 <meta name="twitter:card" content="{card}">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://upload.wikimedia.org">
 {extra}<link rel="stylesheet" href="/assets/site.css">
@@ -842,63 +868,102 @@ def head(lang, kind, extra=""):
 <body>"""
 
 
+def slashes(items):
+    return ' <span class="sep">/</span> '.join(items)
+
+
 def topbar(lang, kind):
     t = T[lang]
-    pages = "".join(
+    pages = slashes([
         f'<a href="/{PAGES[lang][k]}"' + (' aria-current="page"' if k == kind else "") + f">{esc(n)}</a>"
-        for k, n in zip(("home", "photo"), t["nav"]))
+        for k, n in zip(("home", "photo"), t["nav"])])
     names = {"es": "Español", "en": "English", "fr": "Français", "pt": "Português"}
-    langs = "".join(
+    langs = slashes([
         f'<a href="/{PAGES[l][kind]}" hreflang="{TAG[l]}" lang="{TAG[l]}" title="{names[l]}"'
         + (' aria-current="true"' if l == lang else "") + f">{l.upper()}</a>"
-        for l in PAGES)
+        for l in PAGES])
     return (f'<a class="skip" href="#main">{esc(t["skip"])}</a>\n'
-            f'<header class="top"><div class="wrap">'
-            f'<a class="brand" href="/{PAGES[lang]["home"]}">Wilfredo Rodríguez</a>'
-            f'<nav class="pages" aria-label="{esc(t["nav_label"])}">{pages}</nav>'
-            f'<nav class="lang" aria-label="{esc(t["lang_label"])}">{langs}</nav>'
-            f"</div></header>")
+            f'<div class="site-nav"><nav aria-label="{esc(t["nav_label"])}">{pages}</nav>'
+            f'<nav aria-label="{esc(t["lang_label"])}">{langs}</nav></div>')
 
 
-def link_list(items):
-    return '<ul class="inline">' + "".join(f"<li>{a(k, esc(n))}</li>" for k, n in items) + "</ul>"
+def bio(lang, paragraphs, links):
+    t = T[lang]["home"]
+    text = "\n".join(f"<p>{p}</p>" for p in paragraphs)
+    links = slashes([a(k, esc(n)) for k, n in links])
+    return f"""<header class="bio">
+<div class="bio-text">
+<h1 class="name">Wilfredo Rodríguez</h1>
+{text}
+<p class="bio-links">{links}</p>
+</div>
+<div class="bio-photo"><img src="{esc(PORTRAIT)}" width="400" height="400" alt="{esc(t["portrait_alt"])}"></div>
+</header>"""
+
+
+def section(title, body=""):
+    return f'<section class="section-header">\n<h2>{esc(title)}</h2>\n{body}</section>'
+
+
+def row(left, body):
+    return f'<article class="row"><div class="when">{left}</div><div class="info">{body}</div></article>'
+
+
+def rows(items, cls=""):
+    return f'<section class="rows{" " + cls if cls else ""}">\n' + "\n".join(items) + "\n</section>"
 
 
 def years(ys, lang):
     return str(ys[0]) if len(ys) == 1 else T[lang]["home"]["range"].format(a=ys[0], b=ys[1])
 
 
+def footer(lang, kind):
+    return f'<footer class="site-footer"><p>{T[lang][kind]["footer"]} {T[lang]["credit"]}</p></footer>'
+
+
 # ---------------------------------------------------------------- main page
+QIC_HELP = {"es": "qic_es", "en": "qic_en", "fr": "qic_fr", "pt": "qic_en"}   # no Portuguese help page
+CONTRIB_YEARS = [2007, 2026, 2026]   # Kiwix, FPCBot, video2commons, in the order of T[lang]["home"]["contrib"]
+
+
 def jobs(lang):
     out = []
     for (when, title, org, desc), tech in zip(T[lang]["home"]["jobs"], JOB_TECH):
-        tech = f'<p class="tech">{esc(tech)}</p>' if tech else ""
-        out.append(f'<li><span class="y">{esc(when)}</span><div><h3>{esc(title)}</h3>'
-                   f'<p class="org">{esc(org)}</p><p>{esc(desc)}</p>{tech}</div></li>')
-    return '<ol class="rows jobs">\n' + "\n".join(out) + "\n</ol>"
+        tech = f"<div><em>{esc(tech)}</em></div>" if tech else ""
+        out.append(row(esc(when), f'<span class="papertitle">{esc(title)}</span><div>{esc(org)}</div>{tech}'
+                                  f'<p class="desc">{esc(desc)}</p>'))
+    return rows(out)
 
 
 def skills(lang):
-    items = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in T[lang]["home"]["skills"])
-    return f'<dl class="skills">{items}</dl>'
-
-
-def scripts(lang):
-    t = T[lang]["home"]
-    items = "".join(
-        f'<li><a href="{esc(wiki("User:Wilfredor/" + n))}"><code>{esc(n)}</code></a>'
-        f'<span class="d">{esc(t["scripts"][n])}</span></li>' for n in SCRIPTS)
-    return f'<ul class="scripts">{items}</ul>'
+    return rows([row(esc(k), esc(v)) for k, v in T[lang]["home"]["skills"]], "tight")
 
 
 def projects(lang):
     t = T[lang]["home"]
-    out = []
+    # QICvote and the user scripts reuse the two sentences that present them, without their opening.
+    qic = re.sub(r"^.*?</a>, ", "", t["tools"][0], count=1)
+    scripts_desc = t["tools"][1].split(". ", 1)[1]
+    script_list = "".join(
+        f'<li><a href="{esc(wiki("User:Wilfredor/" + n))}"><code>{esc(n)}</code></a>'
+        f'<span>{esc(t["scripts"][n])}</span></li>' for n in SCRIPTS)
+    out = [
+        row("2018", a(QIC_HELP[lang], '<span class="papertitle">QICvote</span>')
+            + f'<div><em>JavaScript, MediaWiki</em></div><p class="desc">{qic[0].upper() + qic[1:]}</p>'),
+        row("2026", a("gitlab", f'<span class="papertitle">{esc(t["scripts_t"])}</span>')
+            + f'<div><em>JavaScript, MediaWiki</em></div><p class="desc">{scripts_desc}</p>'
+            + f'<ul class="scripts">{script_list}</ul>'),
+    ]
     for key, name, link, ys, tech in PROJECTS:
         name = name or t["pname"][key]
-        out.append(f'<li><span class="y">{years(ys, lang)}</span><div><h4>{a(link, esc(name))}</h4>'
-                   f'<p>{t["proj"][key]}</p><p class="tech">{esc(tech)}</p></div></li>')
-    return '<ul class="rows">\n' + "\n".join(out) + "\n</ul>"
+        out.append(row(years(ys, lang), a(link, f'<span class="papertitle">{esc(name)}</span>')
+                       + f'<div><em>{esc(tech)}</em></div><p class="desc">{t["proj"][key]}</p>'))
+    return rows(out)
+
+
+def contributions(lang):
+    return rows([row(str(y), f'<p class="desc first">{c}</p>')
+                 for y, c in zip(CONTRIB_YEARS, T[lang]["home"]["contrib"])])
 
 
 def older(lang):
@@ -906,9 +971,9 @@ def older(lang):
     out = []
     for key, year, repo, tech in OLD:
         name, desc = t["old"][key]
-        out.append(f'<li><span class="y">{year}</span><div><p><a href="{esc(GH + repo)}">{esc(name)}</a> '
-                   f'<span class="tech">{esc(tech)}</span></p><p>{esc(desc)}</p></div></li>')
-    return '<ul class="rows older">\n' + "\n".join(out) + "\n</ul>"
+        out.append(row(str(year), f'<a href="{esc(GH + repo)}" class="papertitle">{esc(name)}</a> '
+                                  f'<em>{esc(tech)}</em><p class="desc">{esc(desc)}</p>'))
+    return rows(out, "compact")
 
 
 def jsonld(lang):
@@ -945,73 +1010,54 @@ def home_page(lang):
     rel_me = "".join(f'<link rel="me" href="{esc(u)}">\n' for u in SAME_AS[1:])
     extra = ('<link rel="preconnect" href="https://commons.wikimedia.org">\n' + rel_me
              + f'<script type="application/ld+json">\n{jsonld(lang)}\n</script>\n')
-    intro = "\n".join(f"<p>{p}</p>" for p in t["intro"])
-    tools = "\n".join(f"<p>{p}</p>" for p in t["tools"])
-    contrib = "\n".join(f"<li>{c}</li>" for c in t["contrib"])
     return f"""{head(lang, "home", extra)}
+<main class="page" id="main">
 {topbar(lang, "home")}
-<main class="wrap" id="main">
-<div class="hero">
-<img src="{esc(PORTRAIT)}" width="88" height="88" alt="{esc(t["portrait_alt"])}">
-<div><h1>Wilfredo Rodríguez</h1><p class="sub">{esc(t["sub"])}</p></div>
-</div>
-<div class="intro">
-{intro}
-</div>
+{bio(lang, t["intro"] + [t["contact"]], t["contact_links"])}
 
-<section>
-<h2>{esc(t["exp_h"])}</h2>
+{section(t["exp_h"])}
 {jobs(lang)}
-</section>
 
-<section>
-<h2>{esc(t["skills_h"])}</h2>
+{section(t["skills_h"])}
 {skills(lang)}
-</section>
 
-<section>
-<h2>{esc(t["edu_h"])}</h2>
-<p>{esc(t["edu"])}</p>
-</section>
+{section(t["edu_h"], f"<p>{esc(t['edu'])}</p>")}
 
-<section>
-<h2>{esc(t["proj_h"])}</h2>
-<h3>{esc(t["tools_h"])}</h3>
-{tools}
-{scripts(lang)}
-<h3>{esc(t["other_h"])}</h3>
+{section(t["proj_h"])}
 {projects(lang)}
-<h3>{esc(t["contrib_h"])}</h3>
-<ul class="plain">
-{contrib}
-</ul>
-<h3>{esc(t["old_h"])}</h3>
-{older(lang)}
-<p>{t["old_more"]}</p>
-</section>
 
-<section>
-<h2>{esc(t["contact_h"])}</h2>
-<p>{t["contact"]}</p>
-{link_list(t["contact_links"])}
-</section>
+{section(t["contrib_h"])}
+{contributions(lang)}
+
+{section(t["old_h"])}
+{older(lang)}
+<p class="after">{t["old_more"]}</p>
+
+{footer(lang, "home")}
 </main>
-<footer class="wrap foot"><p>{t["footer"]}</p></footer>
 </body>
 </html>
 """
 
 
 # ---------------------------------------------------------------- photography page
+BOX = (240, 180)   # largest thumbnail in a row, px
+
+
 def license_name(lic, lang):
     return LICENSES.get(lic, {}).get(lang, lic)
 
 
-def figure(name, lang, metas):
-    """One photo of a gallery. The data-* attributes feed the lightbox and its download links."""
+def ratio(name):
+    return CAP[name]["w"] / CAP[name]["h"]
+
+
+def photo_row(name, lang, metas, award=None):
+    """One photo: thumbnail on the left, caption, votes and download links on the right.
+    The data-* attributes feed the lightbox, which opens from the thumbnail."""
     c = CAP[name]
     lb = T[lang]["photo"]["lb"]
-    ratio = c["w"] / c["h"]
+    r = ratio(name)
     orig, tpl = media(name)
     th = lambda w: tpl.replace("{w}", str(w))
     svg = name.lower().endswith(".svg")
@@ -1019,29 +1065,35 @@ def figure(name, lang, metas):
     widths = [w for w in (1280, 1920, 3840) if svg or w < c["w"]]
     size = size_text(c["bytes"], lang)
     olabel = lb["svg"].format(size=size) if svg else lb["orig"].format(dims=f"{c['w']}{NB}×{NB}{c['h']}{NB}px", size=size)
-    vw = max(30, min(100, round(ratio * 40)))
-    px = round(ratio * 290)
-    srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (500, 960, 1280))
-    meta = "".join(f'<span class="meta">{m}</span>' for m in metas)
+    tw, thh = (BOX[0], round(BOX[0] / r)) if r >= BOX[0] / BOX[1] else (round(BOX[1] * r), BOX[1])
+    srcset = ", ".join(f"{esc(th(w))} {w}w" for w in (250, 500, 960))
+    page = esc(wiki("File:" + name))
+    meta = "".join(f'<div class="meta">{m}</div>' for m in metas)
+    if award:
+        meta += f'<div class="meta award">{esc(award)}</div>'
+    png = "PNG " if svg else ""
+    downloads = slashes([f'<a href="{esc(th(w))}?download">{png}{w}{NB}px</a>' for w in widths]
+                        + [f'<a href="{esc(orig)}?download">{esc(olabel)}</a>'])
     return (
-        f'<figure class="ph" style="--r:{ratio:.4f}" data-lic="{esc(license_name(c["lic"], lang))}" '
-        f'data-tpl="{esc(tpl)}" data-orig="{esc(orig)}" data-dl="{" ".join(map(str, widths))}" '
-        f'data-olabel="{esc(olabel)}"' + (' data-png=""' if svg else "") + ">"
-        f'<a class="img" href="{esc(wiki("File:" + name))}">'
-        f'<img src="{esc(th(500))}" srcset="{srcset}" sizes="(max-width: 700px) {vw}vw, {px}px" '
-        f'width="500" height="{round(500 / ratio)}" loading="lazy" decoding="async" alt="{esc(plain(c[lang]))}"></a>'
-        f'<figcaption><span class="cap">{rich(c[lang])}</span>{meta}</figcaption></figure>'
+        f'<article class="paper ph{" highlighted" if award else ""}" '
+        f'data-lic="{esc(license_name(c["lic"], lang))}" data-tpl="{esc(tpl)}" data-orig="{esc(orig)}" '
+        f'data-dl="{" ".join(map(str, widths))}" data-olabel="{esc(olabel)}"' + (' data-png=""' if svg else "") + ">"
+        f'<div class="paper-media"><a class="img" href="{page}">'
+        f'<img src="{esc(th(500))}" srcset="{srcset}" sizes="(max-width: 640px) 116px, {tw}px" '
+        f'width="{tw}" height="{thh}" loading="lazy" decoding="async" alt="{esc(plain(c[lang]))}"></a></div>'
+        f'<div class="paper-info"><a class="papertitle cap" href="{page}">{rich(c[lang])}</a>{meta}'
+        f'<div class="paper-links"><span class="lbl">{esc(lb["dl"])}</span> {downloads}</div></div>'
+        "</article>"
     )
 
 
 def ranked_meta(r, lang):
     p = T[lang]["photo"]
+    keep = lambda x: x.replace(" ", NB)   # a line may break after a comma, never inside a clause
     votes = (f'<a href="{esc(wiki(r["nom"]))}" title="{esc(p["votes_title"])}">'
-             f'{esc(p["votes"].format(s=r["s"]))}</a>')
-    out = [p["meta"].format(y=r["y"], votes=votes, o=r["o"], i=dec(r["idx"], lang))]
-    if r["file"] in POTY:
-        out.append(esc(p["poty"].format(y=POTY[r["file"]])))
-    return out
+             f'{esc(keep(p["votes"].format(s=r["s"])))}</a>')
+    line = ", ".join(keep(x) for x in p["meta"].split(", "))
+    return [line.format(y=r["y"], votes=votes, o=r["o"], i=dec(r["idx"], lang))]
 
 
 def full_table(lang):
@@ -1049,59 +1101,53 @@ def full_table(lang):
     head_row = "".join(
         ('<th class="n" scope="col">' if i != 1 else '<th scope="col">') + esc(h) + "</th>"
         for i, h in enumerate(p["cols"]))
-    rows = []
+    out = []
     for i, r in enumerate(ROWS, 1):
         name = r["file"]
         note = ""
         if name in POTY:
-            note = f' <span class="note">{esc(p["poty"].format(y=POTY[name]))}</span>'
-        rows.append(
+            note = f' <span class="award">{esc(p["poty"].format(y=POTY[name]))}</span>'
+        out.append(
             f'<tr><td class="n">{i}</td>'
             f'<td><a href="{esc(wiki("File:" + name))}">{esc(re.sub(r"[.](jpe?g|png|tiff?)$", "", name, flags=re.I))}</a>{note}</td>'
             f'<td class="n"><a href="{esc(wiki(r["nom"]))}" title="{esc(p["votes_title"])}">{r["s"]}</a></td>'
             f'<td class="n">{r["o"]}</td><td class="n">{r["y"]}</td><td class="n">{dec(r["idx"], lang)}</td></tr>')
-    return f'<table><thead><tr>{head_row}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+    return f'<table><thead><tr>{head_row}</tr></thead><tbody>{"".join(out)}</tbody></table>'
 
 
 def med_table(lang):
     cols = T[lang]["photo"]["med_cols"]
-    rows = "".join(f'<tr><td>{y}</td><td class="n">{MED[y]}</td><td class="n">{SAMPLE[y]}</td></tr>' for y in sorted(MED))
+    body = "".join(f'<tr><td>{y}</td><td class="n">{MED[y]}</td><td class="n">{SAMPLE[y]}</td></tr>' for y in sorted(MED))
     return (f'<table class="med"><thead><tr><th scope="col">{esc(cols[0])}</th><th class="n" scope="col">{esc(cols[1])}</th>'
-            f'<th class="n" scope="col">{esc(cols[2])}</th></tr></thead><tbody>{rows}</tbody></table>')
+            f'<th class="n" scope="col">{esc(cols[2])}</th></tr></thead><tbody>{body}</tbody></table>')
 
 
 def photo_page(lang):
     p = T[lang]["photo"]
     lb = p["lb"]
-    intro = "\n".join(f"<p>{x}</p>" for x in p["intro"])
-    finalists = "\n".join(figure(f, lang, [str(y)])
-                          for f, y in sorted(POTY.items(), key=lambda kv: kv[1]))
-    ranked = "\n".join(figure(r["file"], lang, ranked_meta(r, lang)) for r in TOP)
+    finalists = "\n".join(photo_row(f, lang, [esc(p["poty"].format(y=POTY[f]))]) for f in sorted(POTY, key=POTY.get))
+    ranked = "\n".join(
+        photo_row(r["file"], lang, ranked_meta(r, lang),
+                  p["poty"].format(y=POTY[r["file"]]) if r["file"] in POTY else None) for r in TOP)
     lead = "\n".join(f"<p>{esc(x.format(n=len(TOP)))}</p>" for x in p["top_lead"])
+    hl = f'<p>{esc(p["hl"])}</p>\n' if any(r["file"] in POTY for r in TOP) else ""
     press = "\n".join(f"<li>{x}</li>" for x in p["press"])
-    timeline = "\n".join(f'<li><span class="y">{esc(y)}</span><div><p>{x}</p></div></li>' for y, x in p["timeline"])
+    timeline = rows([row(esc(y), f'<p class="desc first">{x}</p>') for y, x in p["timeline"]], "tight")
     return f"""{head(lang, "photo")}
+<main class="page" id="main">
 {topbar(lang, "photo")}
-<main class="wrap" id="main">
-<h1>{esc(p["h1"])}</h1>
-<div class="intro">
-{intro}
-</div>
+{bio(lang, p["intro"] + [p["links_p"]], p["links"])}
 
-<section>
-<h2>{esc(p["fin_h"])}</h2>
-<p>{p["fin_p"]}</p>
-<div class="jg">
+{section(p["fin_h"], f"<p>{p['fin_p']}</p>")}
+<section class="papers jg">
 {finalists}
-</div>
 </section>
 
-<section>
-<h2>{esc(p["top_h"])}</h2>
-{lead}
-<div class="jg">
+{section(p["top_h"], lead + "\n" + hl)}
+<section class="papers jg">
 {ranked}
-</div>
+</section>
+<div class="more">
 <details><summary>{esc(p["method_sum"])}</summary>
 <p>{p["method"]}</p>
 {med_table(lang)}
@@ -1111,30 +1157,15 @@ def photo_page(lang):
 <div class="tbl">{full_table(lang)}</div>
 </details>
 <p><a href="{esc(L["fp"])}">{esc(p["all_fp"])}</a></p>
-</section>
+</div>
 
-<section>
-<h2>{esc(p["press_h"])}</h2>
-<p>{esc(p["exhibits"])}</p>
-<ul class="plain">
-{press}
-</ul>
-</section>
+{section(p["press_h"], f"<p>{esc(p['exhibits'])}</p>" + chr(10) + f'<ul class="plain">{press}</ul>')}
 
-<section>
-<h2>{esc(p["tl_h"])}</h2>
-<ol class="rows">
+{section(p["tl_h"])}
 {timeline}
-</ol>
-</section>
 
-<section>
-<h2>{esc(p["links_h"])}</h2>
-<p>{p["links_p"]}</p>
-{link_list(p["links"])}
-</section>
+{footer(lang, "photo")}
 </main>
-<footer class="wrap foot"><p>{p["footer"]}</p></footer>
 
 <dialog id="lb" aria-label="{esc(lb["label"])}" data-lic="{esc(lb["lic"])}">
 <div class="box">
