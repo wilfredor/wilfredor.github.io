@@ -97,6 +97,13 @@ def size_text(b, lang):
     return f"{round(b / 1024)}{NB}{kb}"
 
 
+def asset(name):
+    """Address of a file in assets/ with a short hash of its content, so a browser that
+    kept an older copy fetches the new one as soon as the file changes."""
+    digest = hashlib.md5((ROOT / "assets" / name).read_bytes()).hexdigest()[:8]
+    return f"/assets/{name}?v={digest}"
+
+
 # ---------------------------------------------------------------- data
 DATA = json.loads((ROOT / "data/photos.json").read_text(encoding="utf-8"))
 POTY = DATA["poty"]
@@ -828,7 +835,7 @@ def head(lang, kind, extra=""):
 <meta name="twitter:card" content="{card}">
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://upload.wikimedia.org">
-{extra}<link rel="stylesheet" href="/assets/{"photo" if kind == "photo" else "site"}.css">
+{extra}<link rel="stylesheet" href="{asset("photo.css" if kind == "photo" else "site.css")}">
 </head>
 <body>"""
 
@@ -1134,7 +1141,7 @@ def photo_page(lang):
 <p><a class="go" href="{esc(L["fp"])}">{esc(lb["go"])}</a></p></div>
 </div>
 </dialog>
-<script src="/assets/site.js" defer></script>
+<script src="{asset("site.js")}" defer></script>
 </body>
 </html>
 """
